@@ -12,11 +12,10 @@ title: Schedule
 | **Labs** | Wednesday, 08:30–10:00 · Building 5 Sea Side — RISC Lab |
 
 Lab 1 ran on 16 September and Lab 2 on 30 September. 21 October was office
-hours instead of a lab, so Lab 5 ran on 28 October. Lab 8 is still to be
-scheduled.
+hours instead of a lab, so Lab 5 ran on 28 October.
 
 !!! warning "Coming up"
-    - **Wednesday 11 November — [Lab 7](labs/lab07-lidar-scanning.md).** Driving with the RPLiDAR. Install the PubSubClient library before the lab.
+    - **Wednesday 25 November — [Lab 8](labs/lab08-smart-car-cnn.md).** The car learns its manoeuvres with a CNN. Install the esp32 boards, Adafruit MPU6050 and Chirale_TensorFlowLite before the lab.
 
 ## Semester schedule
 
@@ -47,13 +46,10 @@ scheduled.
 | 13 | 8 Nov | Position sensors | |
 | **LAB 7** | 11 Nov | [Lab 7 - Driving with LiDAR](labs/lab07-lidar-scanning.md) | Car drives past an obstacle using the lidar, started from ThingsBoard |
 | 14 | 15 Nov | Motion sensors | |
-| **LAB 9** | 18 Nov | [Lab 9 - ThingsBoard Missions](labs/lab09-thingsboard-missions.md) | Dashboard-triggered A-to-B mission |
 | 15 | 22 Nov | Systems development: embedded architecture trade-offs, standards, best practices, CPU architectures | |
-| **LAB 10** | 25 Nov | [Lab 10 - Multi-Car](labs/lab10-multi-car.md) | Two-car mission without contact |
+| **LAB 8** | 25 Nov | [Lab 8 - Smart Car CNN](labs/lab08-smart-car-cnn.md) | The car names its own manoeuvres with a CNN on the ESP32 |
 | **QUIZ** | 29 Nov | **Quiz 3** in the lecture slot | |
-| **LAB 11** | 2 Dec | [Lab 11 - Integration](labs/lab11-integration-testing.md) | Five missions per team, performance table |
 | 17 | 6 Dec | Embedded operating systems and tools | |
-| **LAB 12** | 9 Dec | [Lab 12 - Final Demo](labs/lab12-final-demo.md) | Delivery-car demonstration and handover |
 | **EXAM** | 13 Dec | **Final exam** | |
 
 </div>
