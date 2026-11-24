@@ -44,7 +44,8 @@ Do this before the lab; it takes about 15 minutes.
 1. Arduino IDE → Boards Manager: **esp32 by Espressif Systems**. Board:
    **ESP32 Dev Module**.
 2. Library Manager: **Adafruit MPU6050** (it also installs Adafruit Unified
-   Sensor and BusIO) and **Chirale_TensorFlowLite**.
+   Sensor and BusIO), **Chirale_TensorFlowLite**, and **PubSubClient** by Nick
+   O'Leary (you have it from Lab 7).
 3. Training: nothing to install if you use **Google Colab**. To train on your
    laptop instead, open a terminal in `python/` and run
    `pip install -r requirements.txt`.
@@ -221,9 +222,29 @@ the counters show. Do all four tasks, then a minute of normal driving.
 The Serial Monitor also prints one line per window:
 `E,<window>,<event>,<confidence>,<CNN time µs>,<peak g>`.
 
-**Optional, ThingsBoard Cloud:** fill in `WIFI_SSID`, `WIFI_PASS` (a router
-with internet) and `TB_TOKEN` at the top of the sketch. Each event (not
-normal, not unsure) is then sent to your ThingsBoard device.
+### Send the events to ThingsBoard (optional)
+
+The car can also send every event to the lab's ThingsBoard on the Raspberry
+Pi, as in Labs 6 and 7. The phone page keeps working at the same time.
+
+1. In ThingsBoard, create a **new device** for this ESP32 (for example
+   `car-cnn`) and copy its access token. Do not reuse the token of your motor
+   ESP32.
+2. At the top of `car_classifier.ino`: set `USE_THINGSBOARD = true`, and fill
+   in the Wi-Fi password, the Raspberry Pi IP (both given in the lab) and the
+   token.
+3. Upload. The Serial Monitor shows `ThingsBoard connected`, and the bottom of
+   the phone page says *connected · events sent …*.
+4. On your dashboard, add cards for these keys:
+
+| Key | Shows |
+| --- | --- |
+| `event` | brake, accel, turn or bump |
+| `confidence` | How sure the CNN was, 0 to 1 |
+| `peak_g` | Strongest acceleration in the window, g |
+| `brake_count`, `accel_count`, `turn_count`, `bump_count` | Events counted since Reset |
+
+Normal driving and *unsure* windows are not sent.
 
 ## Test without driving (optional)
 
@@ -267,6 +288,10 @@ session, confusion matrix) and the completed test table.
 
 ??? failure "*Storage full*"
     Download data.csv, check it, then clear all data.
+
+??? failure "`ThingsBoard connect failed`"
+    `rc=5` means a wrong token. `rc=-2` means the ESP32 cannot reach the Pi:
+    check the Pi IP. *No Wi-Fi* on the phone page: check the Wi-Fi password.
 
 ??? failure "car_classifier does not fit, or you added code"
     Tools → Partition Scheme → **Huge APP**.

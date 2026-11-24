@@ -2,21 +2,21 @@
 //
 // Every triggered 1 s window is classified ON the ESP32: brake, accel, turn, bump or normal.
 // Results go to (1) the Serial Monitor, (2) a live page on your phone (Wi-Fi "SmartCar-Edge",
-// http://192.168.4.1) and (3) optionally a ThingsBoard Cloud dashboard. Only events travel.
+// http://192.168.4.1) and (3) optionally the lab's ThingsBoard on the Raspberry Pi. Only events travel.
 //
 // Test without driving: python/send_test_windows.py (laptop on SmartCar-Edge) sends synthetic
 // windows to /test; the ESP32 classifies each one and the phone page shows it, marked TEST.
 //
 // Board:      ESP32 Dev Module (esp32 by Espressif Systems, Arduino IDE 2.x)
-// Libraries:  Adafruit MPU6050 (+ Unified Sensor, BusIO), Chirale_TensorFlowLite
+// Libraries:  Adafruit MPU6050 (+ Unified Sensor, BusIO), Chirale_TensorFlowLite,
+//             PubSubClient by Nick O'Leary (the same as Labs 6 and 7)
 // Files:      car_imu.h   the same sampling, trigger and window as car_logger (copy, do not edit)
 //             car_model.h written by train_car_cnn.py / .ipynb (a DEMO model is included)
 // Cores:      sampling + CNN on core 1; Wi-Fi and the ThingsBoard upload on core 0.
 
 #include <WiFi.h>
 #include <WebServer.h>
-#include <HTTPClient.h>
-#include <WiFiClientSecure.h>
+#include <PubSubClient.h>
 #include "car_imu.h"
 #include "car_model.h"
 
@@ -33,11 +33,13 @@ const char* AP_SSID = "SmartCar-Edge";           // the phone joins this network
 const char* AP_PASS = "me222-lab";
 const float kMinConfidence = 0.60f;              // below this the window is "unsure"
 
-// Optional ThingsBoard Cloud. Leave WIFI_SSID empty to run without it.
-const char* WIFI_SSID = "";                      // a router with internet (2.4 GHz)
-const char* WIFI_PASS = "";
-const char* TB_HOST   = "thingsboard.cloud";     // or "eu.thingsboard.cloud"
-const char* TB_TOKEN  = "";                      // the device's access token in ThingsBoard
+// Optional: send each event to the lab's ThingsBoard on the Raspberry Pi (MQTT, as in Labs 6 and 7).
+const bool  USE_THINGSBOARD = false;             // true to send events
+const char* WIFI_SSID = "TP-Link_DA7D";          // the lab router
+const char* WIFI_PASS = "LAB_WIFI_PASSWORD";     // given in the lab
+const char* TB_HOST   = "RASPBERRY_PI_IP";       // given in the lab
+const int   TB_PORT   = 1883;
+const char* TB_TOKEN  = "YOUR_DEVICE_TOKEN";     // access token of a NEW ThingsBoard device for this ESP32
 
 // ------------------------------- CNN ---------------------------------------
 tflite::MicroMutableOpResolver<7> resolver;      // only the operators this CNN uses
@@ -65,7 +67,7 @@ bool     lastIsTest = false;                      // true: it came from send_tes
 char     lastTrue[16] = "";                       // the true label of that test window
 uint32_t version = 0;                             // goes up with every new result (the page redraws)
 uint32_t testCount = 0;
-volatile int  tbStatus = 0;                      // last HTTP code from ThingsBoard (0 = off)
+volatile int  tbStatus = 0;                      // 0 off, 200 connected, -100 no Wi-Fi, else MQTT rc
 volatile uint32_t tbSent = 0;
 
 // The classifier keeps every trigger (no labels while driving).
@@ -103,7 +105,7 @@ void classify(const Window& w) {
   Serial.printf("E,%lu,%s,%.2f,%lu,%.2f\n", (unsigned long)e.seq, e.label >= 0 ? kLabels[e.label] : "unsure",
                 e.conf, (unsigned long)e.us, e.peak);
   bool isEvent = e.label >= 0 && strcmp(kLabels[e.label], "normal") != 0;
-  if (isEvent && WIFI_SSID[0]) xQueueSend(eventQueue, &e, 0);   // only real events go online
+  if (isEvent && USE_THINGSBOARD) xQueueSend(eventQueue, &e, 0);   // only real events go online
 }
 
 // "brake,0.012,-0.031,..." -> optional label + n numbers. False if the text does not fit.
@@ -176,24 +178,37 @@ void handleWindow() {
 }
 
 // ------------------------------- ThingsBoard (core 0) ----------------------
+// The MQTT client lives only in this task, so nothing else touches it.
 void uploaderTask(void*) {
+  WiFiClient net;
+  PubSubClient mqtt(net);
+  mqtt.setServer(TB_HOST, TB_PORT);
+  mqtt.setKeepAlive(15);
+  mqtt.setSocketTimeout(2);
+  char clientId[24];
+  snprintf(clientId, sizeof(clientId), "car-cnn-%06lx", (unsigned long)(ESP.getEfuseMac() & 0xFFFFFF));
+  uint32_t lastTryMs = 0;
   Event e;
   for (;;) {
-    if (xQueueReceive(eventQueue, &e, portMAX_DELAY) != pdTRUE) continue;
-    if (WiFi.status() != WL_CONNECTED) { tbStatus = -1; continue; }
-    WiFiClientSecure client;
-    client.setInsecure();                        // encrypted, certificate not checked (lab use)
-    HTTPClient http;
-    String url = String("https://") + TB_HOST + "/api/v1/" + TB_TOKEN + "/telemetry";
+    if (WiFi.status() != WL_CONNECTED) {
+      tbStatus = -100;
+    } else if (!mqtt.connected() && (lastTryMs == 0 || millis() - lastTryMs > 3000)) {
+      lastTryMs = millis();
+      if (mqtt.connect(clientId, TB_TOKEN, nullptr)) {      // username = device token, no password
+        tbStatus = 200;
+        Serial.println("ThingsBoard connected");
+      } else {
+        tbStatus = mqtt.state();                            // 5 = wrong token, -2 = Pi not reachable
+        Serial.printf("ThingsBoard connect failed, rc=%d\n", mqtt.state());
+      }
+    }
+    mqtt.loop();
+    if (xQueueReceive(eventQueue, &e, pdMS_TO_TICKS(100)) != pdTRUE) continue;
+    if (!mqtt.connected()) continue;                        // offline: this event is not sent
     char body[160];
     snprintf(body, sizeof(body), "{\"event\":\"%s\",\"confidence\":%.2f,\"peak_g\":%.2f,\"%s_count\":%d}",
              kLabels[e.label], e.conf, e.peak, kLabels[e.label], counts[e.label]);
-    if (http.begin(client, url)) {
-      http.addHeader("Content-Type", "application/json");
-      tbStatus = http.POST((uint8_t*)body, strlen(body));
-      if (tbStatus == 200) tbSent = tbSent + 1;
-      http.end();
-    }
+    if (mqtt.publish("v1/devices/me/telemetry", body)) tbSent = tbSent + 1;
   }
 }
 
@@ -238,8 +253,10 @@ function upd(){fetch('/status').then(r=>r.json()).then(s=>{
  if(s.seq){const l=s.label>=0?s.labels[s.label]:'unsure';ev.textContent=(NAME[l]||l).toUpperCase();ev.style.color=COL[l]||'#5b6b7c';
   det.textContent=(s.test?'test ':'window ')+s.seq+' · confidence '+Math.round(100*s.conf)+' % · peak '+s.peak.toFixed(2)+' g'+(s.us>0?' · CNN '+(s.us/1000).toFixed(1)+' ms on the ESP32':'');}
  pr.innerHTML=s.labels.map((l,i)=>`<div class="p"><span>${l}</span><span class="pb"><i style="width:${100*s.probs[i]}%;background:${COL[l]}"></i></span><span>${Math.round(100*s.probs[i])} %</span></div>`).join('');
- tb.textContent=s.tb==0?'ThingsBoard: off (set WIFI_SSID and TB_TOKEN in the sketch)':
-  (s.tb<0?'ThingsBoard: no internet connection':'ThingsBoard: last reply '+s.tb+(s.tb==200?' (OK)':'')+' · events sent '+s.sent);})}
+ tb.textContent=s.tb==0?'ThingsBoard: off (set USE_THINGSBOARD in the sketch)':
+  s.tb==200?'ThingsBoard: connected · events sent '+s.sent:
+  s.tb==-100?'ThingsBoard: no Wi-Fi (check WIFI_SSID and WIFI_PASS)':
+  'ThingsBoard: not connected, rc='+s.tb+(s.tb==5?' (wrong token)':s.tb==-2?' (Pi not reachable: check TB_HOST)':'');})}
 setInterval(upd,500);upd();
 </script></body></html>)HTML";
 
@@ -252,7 +269,7 @@ void sendStatus() {
   for (int k = 0; k < kNumClasses; k++) j += String(k ? "," : "") + String(lastProbs[k], 3);
   j += "],\"unsure\":" + String(unsure) + ",\"seq\":" + String(last.seq) + ",\"label\":" + String(last.label) +
        ",\"conf\":" + String(last.conf, 2) + ",\"peak\":" + String(last.peak, 2) + ",\"us\":" + String(last.us) +
-       ",\"tb\":" + String(WIFI_SSID[0] ? tbStatus : 0) + ",\"sent\":" + String(tbSent) +
+       ",\"tb\":" + String(USE_THINGSBOARD ? tbStatus : 0) + ",\"sent\":" + String(tbSent) +
        ",\"ver\":" + String(version) + ",\"test\":" + (lastIsTest ? "true" : "false") +
        ",\"true\":\"" + lastTrue + "\"}";
   server.send(200, "application/json", j);
@@ -283,8 +300,9 @@ void setup() {
     fail("car_model.h: expected a float32 input of 100 x 1 x 6");
   Serial.printf("model %u bytes, arena used %u bytes\n", g_model_len, (unsigned)interpreter->arena_used_bytes());
 
-  if (WIFI_SSID[0]) {                            // phone page AND internet for ThingsBoard
+  if (USE_THINGSBOARD) {                         // phone page AND the lab router for ThingsBoard
     WiFi.mode(WIFI_AP_STA);
+    WiFi.setAutoReconnect(true);
     WiFi.begin(WIFI_SSID, WIFI_PASS);
   } else {
     WiFi.mode(WIFI_AP);
@@ -305,7 +323,7 @@ void setup() {
   server.begin();
 
   eventQueue = xQueueCreate(8, sizeof(Event));
-  if (WIFI_SSID[0]) xTaskCreatePinnedToCore(uploaderTask, "thingsboard", 8192, nullptr, 1, nullptr, 0);
+  if (USE_THINGSBOARD) xTaskCreatePinnedToCore(uploaderTask, "thingsboard", 8192, nullptr, 1, nullptr, 0);
   startSampler();
 }
 
