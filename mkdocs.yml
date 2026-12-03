@@ -136,6 +136,7 @@ nav:
       - "Lab 6 - ThingsBoard + Avoidance": labs/lab06-thingsboard-obstacle-avoidance.md
       - "Lab 7 - Driving with LiDAR": labs/lab07-lidar-scanning.md
       - "Lab 8 - Smart Car CNN": labs/lab08-smart-car-cnn.md
+      - "Final Demonstration": labs/final-demo.md
   - Reference:
       - resources/index.md
       - "Setup - Arduino IDE": resources/setup.md

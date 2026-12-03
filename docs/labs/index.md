@@ -17,6 +17,7 @@ autonomous car that senses, drives itself and learns from its own motion. Dates 
 - [Lab 6 - ThingsBoard + Avoidance](lab06-thingsboard-obstacle-avoidance.md)
 - [Lab 7 - Driving with LiDAR](lab07-lidar-scanning.md)
 - [Lab 8 - Smart Car CNN](lab08-smart-car-cnn.md)
+- [Final Demonstration](final-demo.md)
 
 ## Before every lab
 
