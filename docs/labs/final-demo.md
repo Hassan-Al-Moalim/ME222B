@@ -55,8 +55,8 @@ the main street ends at **5**.
   (a wheel on the edge line is fine).
 - **Explain it.** For each task, one team member explains in a minute how
   the car does it. Everyone in the team should be able to answer.
-- About **30 minutes per team.** Have the car charged, the code uploaded and
-  your ThingsBoard dashboard open when your slot starts.
+- **Be ready when your turn starts:** car charged, code uploaded and your
+  ThingsBoard dashboard open.
 
 ## How each check is scored
 

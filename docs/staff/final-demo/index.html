@@ -206,7 +206,6 @@ const GRADING=[
  ['Task 5 (Cloud)','Tick each check whenever you see it, during any task.'],
  ['Total','Tasks 1–5 out of 100, plus bonus up to 15. Bonus never takes points away.']];
 const STATUS=[['waiting','Waiting'],['track','On track'],['done','Done']];
-const SLOT_MIN=30;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let teams={},sel=null,task='t1',canWrite=true,store=null,me=null,user=null,names={};
@@ -306,7 +305,7 @@ async function lastBy(t){const el=$('#lastby');if(!el||!t.at)return;let who='';
  el.textContent='Last change '+new Date(t.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+(who?' by '+who:'')}
 
 function tick(){const el=$('#clock'),t=teams[sel];if(!el||!t)return;
- if(t.status==='track'&&t.started){const s=Math.max(0,(Date.now()-t.started)/1000|0);el.textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');el.classList.toggle('late',s>SLOT_MIN*60);el.title=SLOT_MIN+' minute slot'}
+ if(t.status==='track'&&t.started){const s=Math.max(0,(Date.now()-t.started)/1000|0);el.textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');el.title='Time on track'}
  else el.textContent=''}
 setInterval(tick,1000);
 
