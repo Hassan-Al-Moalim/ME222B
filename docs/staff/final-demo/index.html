@@ -81,7 +81,7 @@ textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:1
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .legend{font-size:13px;color:var(--mut);margin:8px 0 0}
 .empty{padding:28px 8px;color:var(--mut);text-align:center}
-.form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end}
+.form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end}
 @media(max-width:860px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 label.f input,label.f select{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;color:var(--ink)}
@@ -109,7 +109,7 @@ td.total{font-weight:800;font-size:18px}
    <p class="sub">Five tasks on the arena, 100 points + up to 15 bonus. Evaluator view. Scores stay on this device; use Backup and Restore to move them to another one. <a href="../../labs/final-demo/" style="color:#9fe0df">Student page</a></p></div>
   <span id="sync">Connecting…</span>
  </div>
- <nav><a href="#evaluate" data-v="evaluate">Evaluate</a><a href="#teams" data-v="teams">Teams</a><a href="#results" data-v="results">Results</a></nav>
+ <nav><a href="#evaluate" data-v="evaluate">Evaluate</a><a href="#rubric" data-v="rubric">Rubric</a><a href="#teams" data-v="teams">Teams</a><a href="#results" data-v="results">Results</a></nav>
 </header>
 <main>
  <div class="ro" id="ro">You can view the scores but not change them. Ask the page owner for Contributor or Editor access.</div>
@@ -123,13 +123,15 @@ td.total{font-weight:800;font-size:18px}
   </div>
  </section>
 
+ <section class="view" id="v-rubric">
+  <div class="card"><h2>Rubric · what the evaluator checks</h2><p class="hint" style="margin:0 0 8px">Students see the same rubric on the course site. Three attempts per task, best one counts. Total = 100 + bonus (max 15).</p><div id="rubric"></div></div>
+ </section>
  <section class="view" id="v-teams">
   <div class="card">
    <h2>Add a team</h2>
    <form class="form" id="addform">
     <label class="f">Team name<input id="fname" required maxlength="40" placeholder="Team 1"></label>
     <label class="f">Members<input id="fmem" maxlength="160" placeholder="Names, comma separated"></label>
-    <label class="f">Obstacle sensor<select id="fsen"><option>RPLiDAR</option><option>TF-Luna</option><option>Front ToF</option><option>Other</option></select></label>
     <label class="f">Slot<input id="fslot" maxlength="40" placeholder="Wed 9 Dec 09:00"></label>
     <button class="btn" type="submit">Add team</button>
    </form>
@@ -232,7 +234,7 @@ async function flush(id){
 function setSync(s){$('#sync').textContent=s}
 
 /* ---------- views ---------- */
-function route(){const v=(location.hash||'#evaluate').slice(1);const ok=['evaluate','teams','results'].includes(v)?v:'evaluate';
+function route(){const v=(location.hash||'#evaluate').slice(1);const ok=['evaluate','rubric','teams','results'].includes(v)?v:'evaluate';
  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok))}
 addEventListener('hashchange',route);
@@ -257,9 +259,9 @@ function ctrl(t,T,it){
 
 function renderSheet(){
  const t=teams[sel];
- if(!t||!t.name){$('#sheet').innerHTML=`<div class="card empty">${order().length?'Pick a team on the left.':'Add the teams on the Teams tab, then score them here.'}</div>`;drawMap();return}
+ if(!t||!t.name){$('#sheet').innerHTML=`<div class="card empty">${order().length?'Pick a team on the left.':'Add the teams on the Teams tab, then score them here. The full rubric is on the <a href="#rubric">Rubric</a> tab.'}</div>`;drawMap();return}
  const tot=totals(t),T=TASKS.find(x=>x.id===task)||TASKS[0],st=t.status||'waiting';
- let h=`<div class="card"><div class="thead"><div><h2>${esc(t.name)}</h2><div class="who">${esc(t.members||'')}${t.members?' · ':''}${esc(t.sensor||'')} ${t.slot?'· '+esc(t.slot):''}</div>
+ let h=`<div class="card"><div class="thead"><div><h2>${esc(t.name)}</h2><div class="who">${esc([t.members,t.slot].filter(Boolean).join(' · '))}</div>
   <div class="status">${STATUS.map(([s,l])=>`<button class="seg${st===s?' on':''}" data-st="${s}"${canWrite?'':' disabled'}>${l}</button>`).join('')}<span class="clock" id="clock"></span></div></div>
   <div class="big">${tot.total}<small> / 100 + ${tot.bonus} bonus</small></div></div>
   <div class="bars">${TASKS.map(X=>`<button class="bar${X.id===task?' on':''}" data-task="${X.id}"><span>${esc(X.short)}</span><b>${tot.per[X.id]}</b> / ${X.max}<div class="meter"><i style="width:${100*tot.per[X.id]/X.max}%"></i></div></button>`).join('')}</div>
@@ -315,20 +317,20 @@ function drawMap(){
 
 function renderTeams(){
  const L=order();
- $('#teamtable').innerHTML='<thead><tr><th>Team</th><th>Members</th><th>Sensor</th><th>Slot</th><th>Status</th><th></th></tr></thead><tbody>'+
- (L.length?L.map(([id,t])=>`<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.members||'')}</td><td>${esc(t.sensor||'')}</td><td>${esc(t.slot||'')}</td><td>${pill(t.status||'waiting')}</td>
-  <td class="n">${canWrite?`<button class="btn ghost" data-edit="${esc(id)}">Edit</button> <button class="btn ghost" data-del="${esc(id)}">Delete</button>`:''}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">No teams yet.</td></tr>')+'</tbody>'}
+ $('#teamtable').innerHTML='<thead><tr><th>Team</th><th>Members</th><th>Slot</th><th>Status</th><th></th></tr></thead><tbody>'+
+ (L.length?L.map(([id,t])=>`<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.members||'')}</td><td>${esc(t.slot||'')}</td><td>${pill(t.status||'waiting')}</td>
+  <td class="n">${canWrite?`<button class="btn ghost" data-edit="${esc(id)}">Edit</button> <button class="btn ghost" data-del="${esc(id)}">Delete</button>`:''}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No teams yet.</td></tr>')+'</tbody>'}
 
 function resultRows(){return order().map(([id,t])=>({t,s:totals(t)})).sort((a,b)=>b.s.total-a.s.total)}
 function renderResults(){
  const R=resultRows();
  $('#restable').innerHTML='<thead><tr><th>Team</th><th>Status</th>'+TASKS.map(T=>`<th class="n">${esc(T.short)}</th>`).join('')+'<th class="n">Total</th></tr></thead><tbody>'+
- (R.length?R.map(({t,s})=>`<tr><td><b>${esc(t.name)}</b><div class="hint">${esc(t.sensor||'')}</div></td><td>${pill(t.status||'waiting')}</td>${TASKS.map(T=>`<td class="n">${s.per[T.id]}</td>`).join('')}<td class="n total">${s.total}</td></tr>`).join(''):'<tr><td colspan="9" class="empty">No teams yet.</td></tr>')+'</tbody>';
+ (R.length?R.map(({t,s})=>`<tr><td><b>${esc(t.name)}</b></td><td>${pill(t.status||'waiting')}</td>${TASKS.map(T=>`<td class="n">${s.per[T.id]}</td>`).join('')}<td class="n total">${s.total}</td></tr>`).join(''):'<tr><td colspan="9" class="empty">No teams yet.</td></tr>')+'</tbody>';
  const done=R.filter(r=>r.t.status==='done');
  $('#resstat').textContent=R.length?`${done.length} of ${R.length} teams done${done.length?' · average of finished teams '+(done.reduce((a,r)=>a+r.s.total,0)/done.length).toFixed(1):''}. Total = tasks (max 100) + bonus (max 15).`:''}
 function csv(){const q=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
- const head=['Team','Members','Sensor','Slot','Status',...TASKS.map(T=>T.short),'Total','Notes'];
- return [head.map(q).join(','),...resultRows().map(({t,s})=>[t.name,t.members,t.sensor,t.slot,t.status||'waiting',...TASKS.map(T=>s.per[T.id]),s.total,TASKS.map(T=>val(t,T.id+'.note')?T.short+': '+val(t,T.id+'.note'):'').filter(Boolean).join(' | ')].map(q).join(','))].join('\n')}
+ const head=['Team','Members','Slot','Status',...TASKS.map(T=>T.short),'Total','Notes'];
+ return [head.map(q).join(','),...resultRows().map(({t,s})=>[t.name,t.members,t.slot,t.status||'waiting',...TASKS.map(T=>s.per[T.id]),s.total,TASKS.map(T=>val(t,T.id+'.note')?T.short+': '+val(t,T.id+'.note'):'').filter(Boolean).join(' | ')].map(q).join(','))].join('\n')}
 
 function renderAll(keepInputs){
  renderQueue();renderTeams();renderResults();
@@ -362,7 +364,7 @@ $('#sheet').addEventListener('focusout',()=>setTimeout(()=>{const a=document.act
 
 let editing=null;
 $('#addform').addEventListener('submit',async e=>{e.preventDefault();if(!canWrite)return;
- const d={name:$('#fname').value.trim().slice(0,40),members:$('#fmem').value.trim().slice(0,160),sensor:$('#fsen').value,slot:$('#fslot').value.trim().slice(0,40)};
+ const d={name:$('#fname').value.trim().slice(0,40),members:$('#fmem').value.trim().slice(0,160),slot:$('#fslot').value.trim().slice(0,40)};
  if(!d.name)return;
  try{if(editing){write(editing,d);editing=null;$('#addform button').textContent='Add team'}
   else{d.status='waiting';d.v={};d.created=Date.now();const id=await store.add(d);if(!sel)sel=id}
@@ -370,7 +372,7 @@ $('#addform').addEventListener('submit',async e=>{e.preventDefault();if(!canWrit
  catch(err){setSync('Not saved: '+(err&&err.code||'error'));if(err&&err.code==='quota_exceeded')setSync('Storage is full')}});
 $('#teamtable').addEventListener('click',e=>{
  const ed=e.target.closest('[data-edit]'),dl=e.target.closest('[data-del]');
- if(ed){const t=teams[ed.dataset.edit];editing=ed.dataset.edit;$('#fname').value=t.name||'';$('#fmem').value=t.members||'';$('#fsen').value=t.sensor||'RPLiDAR';$('#fslot').value=t.slot||'';$('#addform button').textContent='Save changes';$('#fname').focus()}
+ if(ed){const t=teams[ed.dataset.edit];editing=ed.dataset.edit;$('#fname').value=t.name||'';$('#fmem').value=t.members||'';$('#fslot').value=t.slot||'';$('#addform button').textContent='Save changes';$('#fname').focus()}
  if(dl){if(dl.dataset.sure){store.remove(dl.dataset.del).catch(()=>setSync('Not deleted'));if(sel===dl.dataset.del)sel=null}
   else{dl.dataset.sure='1';dl.textContent='Sure? Delete';dl.classList.add('danger');setTimeout(()=>{dl.dataset.sure='';dl.textContent='Delete';dl.classList.remove('danger')},4000)}}});
 const dlfile=(name,data,type)=>{const u=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)};
@@ -384,6 +386,11 @@ $('#restore').addEventListener('change',async e=>{const f=e.target.files[0];e.ta
   localStorage.setItem(K,JSON.stringify(cur));location.reload()}catch(x){setSync('Not a backup file')}});
 $('#copycsv').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv());$('#copycsv').textContent='Copied'}catch(e){$('#copycsv').textContent='Copy refused'}setTimeout(()=>$('#copycsv').textContent='Copy as CSV',2000)});
 
+function renderRubric(){
+ const tiers=it=>it.type==='count'?Object.entries(it.map).sort((a,b)=>b[0]-a[0]).map(([n,p])=>`${n} of ${it.of} → ${p}`).join(' · '):it.tiers?it.tiers.map(([l,p])=>`≤ ${l} cm → ${p}`).join(' · '):'';
+ $('#rubric').innerHTML=TASKS.map(T=>`<h3 style="margin:22px 0 2px">${esc(T.name)} <span class="hint">(${T.id==='b'?'up to +'+T.max:T.max+' points'})</span></h3><p class="how" style="color:var(--mut);margin:0 0 6px">${esc(T.how)}</p>
+ <div class="scroll"><table><thead><tr><th>Check</th><th class="n">Points</th></tr></thead><tbody>${T.items.filter(it=>it.type!=='boxpos'&&it.type!=='choice').map(it=>`<tr><td>${esc(it.label)}${tiers(it)?`<div class="hint">${esc(tiers(it))}</div>`:''}</td><td class="n"><b>${itemMax(it)}</b></td></tr>`).join('')}</tbody></table></div>`).join('')}
+renderRubric();
 /* ---------- start ---------- */
 route();renderAll();
 (async()=>{
