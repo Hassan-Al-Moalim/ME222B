@@ -16,7 +16,7 @@ checklist, plus **optional bonus tasks** worth up to 15 extra points.
 
 **How you solve each task is up to you.** Use any sensor your car has (the
 RPLiDAR or the TF-Luna), any code from the labs, or your own.
-The evaluators only check what the car does and ask you how it does it.
+We check what your car does, then ask you how it does it.
 
 | Task | What the car shows | Points |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ the main street ends at **5**.
 | Type | How it works |
 | --- | --- |
 | **Full / partial** | Full points if the car does what the check says. Half points if it does it only partly. 0 if not shown. |
-| **Scale** | The evaluator measures a distance in cm and the points follow the steps in the table. Past the last step, 0. |
+| **Scale** | We measure a distance in cm and you get the points for that step in the table. Past the last step, 0. |
 | **By count** | You repeat the move 5 times. Points follow how many the car labels correctly. |
 
 - **Retries:** there is no fixed number of tries. For each check, the best
@@ -77,7 +77,7 @@ the main street ends at **5**.
 The car starts at checkpoint 1 on the dashed centre line, pointing along it.
 You start it, then nobody touches it until it stops.
 
-| What the evaluator checks | Points |
+| What we check | Points |
 | --- | --- |
 | You show all four wheel encoder counts changing live, on the Serial Monitor or the dashboard. All four numbers must change while the wheels turn. *Full / partial* | 4 |
 | The car drives to checkpoint 5 and stops on its own. No touching and no steering from a controller. *Full / partial* | 4 |
@@ -94,21 +94,21 @@ You start it, then nobody touches it until it stops.
 
 ## Task 2 · Distance (20 points)
 
-The evaluator says a distance between **150 and 400 cm**. The front of the
+We give you a distance between **150 and 400 cm**. The front of the
 car starts on the **0** line. The car drives that far and stops.
 
-| What the evaluator checks | Points |
+| What we check | Points |
 | --- | --- |
 | You give the car the distance without uploading new code: typed in the Serial Monitor, set with buttons, or sent from ThingsBoard. *Full / partial* | 4 |
 | How far from the target the front of the car stopped: *Scale:* ≤ 5 cm → 16, ≤ 10 cm → 12, ≤ 20 cm → 8, ≤ 40 cm → 4, more → 0 | 16 |
 
 ## Task 3 · Obstacle avoidance (20 points)
 
-The car drives from checkpoint 1 toward checkpoint 5. The evaluator puts a
+The car drives from checkpoint 1 toward checkpoint 5. We put a
 matte, light-coloured box (at least 20 cm wide, taller than the lidar) on the
 road somewhere between the **250 and 400 cm** marks. Any sensor is fine.
 
-| What the evaluator checks | Points |
+| What we check | Points |
 | --- | --- |
 | Run 1: box on one half of the road. The car goes around it without touching it. *Full / partial* | 7 |
 | Run 2: box on the other half. The car goes around it without touching it. *Full / partial* | 7 |
@@ -118,10 +118,10 @@ road somewhere between the **250 and 400 cm** marks. Any sensor is fine.
 ## Task 4 · IMU + CNN (20 points)
 
 You drive the car by hand with its controller. The Lab 8 CNN on the car must
-name each move. The evaluator watches the event counters on the phone page
+name each move. We watch the event counters on the phone page
 or the Serial Monitor.
 
-| What the evaluator checks | Points |
+| What we check | Points |
 | --- | --- |
 | You show your training results (test accuracy and confusion matrix), so the model on the car is clearly trained on your own recordings. *Full / partial* | 4 |
 | You brake hard 5 times. *By count:* 4 or 5 labelled *brake* → 6, 3 → 3, 0 to 2 → 0 | 6 |
@@ -131,9 +131,9 @@ or the Serial Monitor.
 ## Task 5 · Cloud (20 points)
 
 Everything here goes through your **ThingsBoard** dashboard, as in Labs 6
-to 8. The evaluator ticks each one whenever they see it, during any task.
+to 8. We tick each one as soon as we see it, during any task.
 
-| What the evaluator checks | Points |
+| What we check | Points |
 | --- | --- |
 | The dashboard shows live values from the car while it drives: at least 3 values updating, for example distance, speed, heading or obstacle distance. *Full / partial* | 6 |
 | Pressing a button on the dashboard starts the car. *Full / partial* | 5 |
@@ -144,10 +144,10 @@ to 8. The evaluator ticks each one whenever they see it, during any task.
 
 Optional. Each is worth 5 points, on top of the 100.
 
-| Bonus | What the evaluator checks | Points |
+| Bonus | What we check | Points |
 | --- | --- | --- |
 | B1 · Sharp turns | You make 5 sharp turns. *By count:* 4 or 5 labelled *turn* → 5, 0 to 3 → 0 | 5 |
-| B2 · Checkpoint mission | The evaluator picks checkpoint 2 or 3 on your dashboard. The car drives from 1 into that side road and stops within 20 cm of the checkpoint. *Full / partial* | 5 |
+| B2 · Checkpoint mission | We pick checkpoint 2 or 3 on your dashboard. The car drives from 1 into that side road and stops within 20 cm of the checkpoint. *Full / partial* | 5 |
 | B3 · Curved road | The car drives from checkpoint 1 to checkpoint 4 along the curved road, staying on it. *Full / partial* | 5 |
 
 ## Checklist before your slot
