@@ -108,7 +108,7 @@ td.total{font-weight:800;font-size:18px}
 .kind.k-count{background:light-dark(#ece8f7,#2a2540);color:light-dark(#5e35b1,#b39ddb)}
 .rule{font-size:13px;color:var(--mut);margin-top:4px}.tick~.rule{margin-left:40px}
 table.grading th{width:10em;color:var(--ink);font-size:15px;vertical-align:top}
-.lvl.on.lvl-full{background:var(--teal);border-color:var(--teal);color:#fff}.lvl.on.lvl-half{background:var(--amber);border-color:var(--amber);color:#2a1d05}.lvl.on.lvl-none{background:var(--mut);border-color:var(--mut);color:var(--card)}
+.lvl.on.lvl-full{background:var(--teal);border-color:var(--teal);color:#fff}.lvl.on.lvl-none{background:var(--mut);border-color:var(--mut);color:var(--card)}
 .trycount{min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -192,20 +192,20 @@ const TASKS=[
   {id:'mis',type:'check',pts:5,label:'B2 · The car drives from 1 into that side road and stops within 20 cm of the checkpoint'},
   {id:'curve',type:'check',pts:5,label:'B3 · The car drives from checkpoint 1 to checkpoint 4 along the curved road, staying on it'}]}];
 const fmt=n=>String(Math.round(n*10)/10);
-const KIND={check:'Full / partial',measure:'Scale',distance:'Scale',count:'By count'};
+const KIND={check:'Your call',measure:'Scale',distance:'Scale',count:'By count'};
 function rule(it){
- if(it.type==='check')return `Full → ${it.pts} · Partial → ${fmt(it.pts/2)} · Not shown → 0`;
- if(it.tiers){const last=it.tiers[it.tiers.length-1][0];return it.tiers.map(([l,p])=>`≤ ${l} cm → ${p}`).join(' · ')+` · more than ${last} cm or not measured → 0`}
+ if(it.type==='check')return `You give 0 to ${it.pts} points. Full and None are shortcuts.`;
+ if(it.tiers){const last=it.tiers[it.tiers.length-1][0];return it.tiers.map(([l,p])=>`≤ ${l} cm → ${p}`).join(' · ')+` · more than ${last} cm or not measured → 0. You can change the points.`}
  if(it.type==='count'){const by={};for(const[n,p]of Object.entries(it.map))(by[p]=by[p]||[]).push(+n);
   const parts=Object.entries(by).sort((a,b)=>b[0]-a[0]).map(([p,ns])=>ns.sort((a,b)=>b-a).join(' or ')+' of '+it.of+' → '+p);
-  const lo=Math.min(...Object.keys(it.map).map(Number));return parts.join(' · ')+` · ${lo-1<=0?'0':'0 to '+(lo-1)} → 0`}
+  const lo=Math.min(...Object.keys(it.map).map(Number));return parts.join(' · ')+` · ${lo-1<=0?'0':'0 to '+(lo-1)} → 0. You can change the points.`}
  return ''}
 const GRADING=[
- ['Full / partial','Full points if the car does what the check says. Half points if it does it only partly (write what was missing in the notes). 0 if not shown.'],
- ['Scale','You measure a distance in cm and the points follow the steps shown. Past the last step, 0.'],
- ['By count','The team repeats the move 5 times. Points follow how many the car labelled correctly.'],
- ['Retries','No fixed number of tries. For each check, keep the best result from any try. A check never shown scores 0.'],
- ['A try ends','when anyone touches the car (except Task 4, where the team drives), or the car leaves the road (a wheel on the edge line is fine).'],
+ ['Your call','You give any points from 0 to the maximum. Full and None are shortcuts. When you give less than full, write why in the notes.'],
+ ['Scale','You measure a distance in cm and the points fill in from the steps shown, as a guide. You can type different points.'],
+ ['By count','The team repeats the move 5 times. The points fill in from how many the car labelled correctly, as a guide. You can type different points.'],
+ 
+ 
  ['Task 5 (Cloud)','Tick each check whenever you see it, during any task.'],
  ['Total','Tasks 1–5 out of 100, plus bonus up to 15. Bonus never takes points away.']];
 const STATUS=[['waiting','Waiting'],['track','On track'],['done','Done']];
@@ -217,8 +217,11 @@ try{sel=localStorage.getItem('fd.sel');task=localStorage.getItem('fd.task')||'t1
 /* ---------- scoring ---------- */
 const val=(t,k)=>{const v=t?.v?.[k];return v===undefined?null:v};
 function itemPts(t,T,it){
+ const o=val(t,T.id+'.'+it.id+'.pts');if(typeof o==='number'&&isFinite(o))return Math.max(0,Math.min(itemMax(it),o));
+ return autoPts(t,T,it)}
+function autoPts(t,T,it){
  const k=T.id+'.'+it.id,v=val(t,k);
- if(it.type==='check')return v===true?it.pts:v==='half'?it.pts/2:0;
+ if(it.type==='check')return v===true?it.pts:0;
  if(it.type==='count')return v==null?0:(it.map[v]||0);
  if(it.type==='measure'){if(v==null||v==='')return 0;const a=Math.abs(+v);for(const[lim,p]of it.tiers)if(a<=lim)return p;return 0}
  if(it.type==='distance'){const e=distErr(t);if(e==null)return 0;for(const[lim,p]of it.tiers)if(e<=lim)return p;return 0}
@@ -277,7 +280,7 @@ function renderQueue(){
 
 function ctrl(t,T,it){
  const k=T.id+'.'+it.id,v=val(t,k),dis=canWrite?'':' disabled';
- if(it.type==='check'){const lv=v===true?'full':v==='half'?'half':v===false?'none':'';return `<div>${esc(it.label)}</div><div class="ctl">${[['full','Full'],['half','Partial'],['none','None']].map(([n,l])=>`<button class="chip lvl lvl-${n}${lv===n?' on':''}" data-k="${k}" data-t="lvl" data-n="${n}"${dis}>${l}</button>`).join('')}</div>`}
+ if(it.type==='check'){const o=val(t,k+'.pts');return `<div>${esc(it.label)}</div><div class="ctl"><button class="chip lvl lvl-full${o===it.pts?' on':''}" data-k="${k}.pts" data-t="set" data-n="${it.pts}"${dis}>Full</button><button class="chip lvl lvl-none${o===0?' on':''}" data-k="${k}.pts" data-t="set" data-n="0"${dis}>None</button><input class="num" inputmode="decimal" data-k="${k}.pts" data-t="num" value="${o==null?'':esc(o)}" placeholder="0–${it.pts}" aria-label="Points for: ${esc(it.label)}"${dis}><span class="unit">of ${it.pts} points</span></div>`}
  if(it.type==='count'){let h=`<div>${esc(it.label)}</div><div class="ctl">`;for(let n=0;n<=it.of;n++)h+=`<button class="chip${v===n?' on':''}" data-k="${k}" data-t="count" data-n="${n}"${dis}>${n}</button>`;return h+'</div>'}
  if(it.type==='measure')return `<div>${esc(it.label)}</div><div class="ctl"><input class="num" inputmode="decimal" data-k="${k}" data-t="num" value="${v==null?'':esc(v)}" aria-label="${esc(it.label)}"${dis}><span class="unit">${it.unit}</span></div>`;
  if(it.type==='distance'){const e=distErr(t);return `<div>${esc(it.label)}${e==null?'':': <b>'+e.toFixed(1)+' cm</b>'}</div><div class="ctl"><label class="unit">Target <input class="num" inputmode="decimal" data-k="t2.tgt" data-t="num" value="${esc(val(t,'t2.tgt')??'')}"${dis}></label><label class="unit">Stopped at <input class="num" inputmode="decimal" data-k="t2.stop" data-t="num" value="${esc(val(t,'t2.stop')??'')}"${dis}></label><span class="unit">cm</span></div>`}
@@ -296,10 +299,9 @@ function renderSheet(){
   <p class="hint" style="margin:4px 0 0">All tasks are below. Tick anything in any order; the map follows the task you last touched.</p>`;
  for(const T of TASKS){
   h+=`<section class="task" id="sec-${T.id}" data-sec="${T.id}"><h3><span>${esc(T.name)}</span> <span class="secpts" data-secpts="${T.id}">${fmt(tot.per[T.id])} / ${T.max}</span></h3><p class="how">${esc(T.how)}</p>`;
-  T.items.forEach((it,i)=>{const p=itemPts(t,T,it),mx=itemMax(it);h+=`<div class="row" data-ti="${T.id}" data-ii="${i}"><div>${ctrl(t,T,it)}${it.hint?`<div class="hint ih">${esc(it.hint)}</div>`:''}${KIND[it.type]?`<div class="rule"><span class="kind k-${it.type}">${KIND[it.type]}</span> ${esc(rule(it))}</div>`:''}</div><div class="pts${p?'':' zero'}">${it.type==='boxpos'||it.type==='choice'?'':fmt(p)+' / '+mx}</div></div>`});
+  T.items.forEach((it,i)=>{const p=itemPts(t,T,it),mx=itemMax(it);h+=`<div class="row" data-ti="${T.id}" data-ii="${i}"><div>${ctrl(t,T,it)}${it.hint?`<div class="hint ih">${esc(it.hint)}</div>`:''}${KIND[it.type]?`<div class="rule"><span class="kind k-${it.type}">${KIND[it.type]}</span> ${esc(rule(it))}</div>`:''}${it.type!=='check'&&KIND[it.type]?`<div class="ctl"><span class="unit">Points</span><input class="num" inputmode="decimal" data-k="${T.id}.${it.id}.pts" data-t="num" value="${esc(val(t,T.id+'.'+it.id+'.pts')??'')}" placeholder="${fmt(autoPts(t,T,it))}" aria-label="Points for: ${esc(it.label)}"${dis}><span class="unit">of ${mx} · empty = filled in</span></div>`:''}</div><div class="pts${p?'':' zero'}">${it.type==='boxpos'||it.type==='choice'?'':fmt(p)+' / '+mx}</div></div>`});
   const tries=val(t,T.id+'.tries')||0;
-  h+=`<div class="tries"><span>Tries</span><button class="chip" data-k="${T.id}.tries" data-t="tries" data-n="-1" aria-label="One try less"${dis}>−</button><b class="trycount">${tries}</b><button class="chip" data-k="${T.id}.tries" data-t="tries" data-n="1" aria-label="One more try"${dis}>+</button>
-   <input class="note" data-k="${T.id}.note" aria-label="Notes for ${esc(T.short)}" placeholder="Notes" maxlength="1000" value="${esc(val(t,T.id+'.note')||'')}"${dis}></div></section>`}
+  h+=`<div class="tries"><input class="note" data-k="${T.id}.note" aria-label="Notes for ${esc(T.short)}" placeholder="Notes" maxlength="1000" value="${esc(val(t,T.id+'.note')||'')}"${dis}></div></section>`}
  h+=`<p class="stat" id="lastby"></p></div>`;
  const y=scrollY;$('#sheet').innerHTML=h;scrollTo(0,y);tick();lastBy(t);drawMap()}
 
@@ -385,7 +387,7 @@ $('#sheet').addEventListener('click',e=>{
  const st=e.target.closest('[data-st]');if(st){const s=st.dataset.st,t=teams[sel],p={status:s};if(s==='track'&&!(t.status==='track'&&t.started))p.started=Date.now();write(sel,p);return}
  const b=e.target.closest('[data-k]');if(!b||b.tagName==='INPUT'||b.tagName==='TEXTAREA')return;
  const k=b.dataset.k,ty=b.dataset.t,cur=val(teams[sel],k);
- if(ty==='lvl'){const n=b.dataset.n,nv=n==='full'?true:n==='half'?'half':false;putv(k,cur===nv?null:nv)}
+ if(ty==='set'){const n=+b.dataset.n;putv(k,cur===n?null:n)}
  if(ty==='count'){const n=+b.dataset.n;putv(k,cur===n?null:n)}
  if(ty==='choice'){const n=b.dataset.n;putv(k,cur===n?null:n)}
  if(ty==='tries'){putv(k,Math.max(0,(cur||0)+ +b.dataset.n))}});
