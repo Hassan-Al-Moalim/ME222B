@@ -15,7 +15,7 @@ single big mission. You get **five tasks**, each scored on its own with a
 checklist, plus **optional bonus tasks** worth up to 15 extra points.
 
 **How you solve each task is up to you.** Use any sensor your car has (the
-RPLiDAR, the TF-Luna or the front ToF), any code from the labs, or your own.
+RPLiDAR or the TF-Luna), any code from the labs, or your own.
 The evaluators only check what the car does and ask you how it does it.
 
 | Task | What the car shows | Points |
