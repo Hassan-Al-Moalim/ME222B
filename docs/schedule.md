@@ -15,7 +15,8 @@ Lab 1 ran on 16 September and Lab 2 on 30 September. 21 October was office
 hours instead of a lab, so Lab 5 ran on 28 October.
 
 !!! warning "Coming up"
-    - **Wednesday 25 November — [Lab 8](labs/lab08-smart-car-cnn.md).** The car learns its manoeuvres with a CNN. Install the esp32 boards, Adafruit MPU6050 and Chirale_TensorFlowLite before the lab.
+    - **Sunday 6 December — Quiz 3**, in the lab.
+    - **Final exam and [final demonstration](labs/final-demo.md)** — one on **Wed 9 December** and the other on **Mon 14 December**. Which comes first is still being agreed with the class. <span class="pill pending">pending update</span>
 
 ## Semester schedule
 
@@ -48,9 +49,10 @@ hours instead of a lab, so Lab 5 ran on 28 October.
 | 14 | 15 Nov | Motion sensors | |
 | 15 | 22 Nov | Systems development: embedded architecture trade-offs, standards, best practices, CPU architectures | |
 | **LAB 8** | 25 Nov | [Lab 8 - Smart Car CNN](labs/lab08-smart-car-cnn.md) | The car names its own manoeuvres with a CNN on the ESP32 |
-| **QUIZ** | 29 Nov | **Quiz 3** in the lecture slot | |
+| **QUIZ** | 6 Dec | **Quiz 3** in the lab <span class="pill pending">pending update</span> | |
 | 17 | 6 Dec | Embedded operating systems and tools | |
-| **EXAM** | 13 Dec | **Final exam** | |
+| **EXAM** | 9 Dec | **Final exam** or **[final demonstration](labs/final-demo.md)** <span class="pill pending">pending update</span> | |
+| **EXAM** | 14 Dec | The other one: **final demonstration** or **final exam** <span class="pill pending">pending update</span> | Final demonstration: car, code and ThingsBoard dashboard |
 
 </div>
 
@@ -67,10 +69,10 @@ Building 5 Sea Side, RISC Lab.
 
 | Item | Weight | Date |
 | --- | --: | --- |
-| Quizzes | 10 % | **Sun 20 Sep**, **Sun 29 Nov**, lecture slot |
+| Quizzes | 10 % | Quiz 3 on **Sun 6 Dec** in the lab. The highest quiz score of the three counts. <span class="pill pending">pending update</span> |
 | Midterm exam | 20 % | **Sun 25 Oct** |
-| Course project(s) | 45 % | Two projects — milestones <span class="pill pending">pending</span> |
-| Final exam | 20 % | **Sun 13 Dec** |
+| Course project(s) | 45 % | Includes the [final demonstration](labs/final-demo.md), on **Wed 9 Dec** or **Mon 14 Dec** <span class="pill pending">pending update</span> |
+| Final exam | 20 % | **Wed 9 Dec** or **Mon 14 Dec** <span class="pill pending">pending update</span> |
 | Homework / assignments | 5 % | Set in class |
 
 ## Office hours
