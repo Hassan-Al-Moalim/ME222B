@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ME 222 Final Demo · Evaluator</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm judging sheet used live beside the arena: quick to tick, impossible to misread.
+   IDEA: the printed ME 222 arena itself — asphalt, white dashes, teal checkpoint rings, amber seams.
+   PICTURE: the arena map drawn to scale, showing the selected task's route, target line and box.
+   COLOUR and TYPE: asphalt charcoal, road-sign teal, amber accent; Overpass (highway lettering).
+   LAYOUT: team queue | scorecard | arena map; stacks to map-under-scorecard on narrow screens. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f3ef,#16181b);--card:light-dark(#ffffff,#202327);--ink:light-dark(#1c2329,#e9ecef);
+--mut:light-dark(#5d6873,#9aa5af);--line:light-dark(#dcdcd5,#33383e);--road:#4b5157;--asph:light-dark(#2c3238,#0f1113);
+--teal:light-dark(#1f7f80,#3fb3b2);--amber:#f0a23a;--red:light-dark(#c0392b,#ef6b5b);--ok:light-dark(#1f7f50,#4cc28a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+header{background:var(--asph);color:#f3f4f5;padding:18px max(3vw,16px) 0;
+ background-image:repeating-linear-gradient(90deg,transparent 0 46px,#ffffff22 46px 70px);background-size:100% 3px;background-repeat:no-repeat;background-position:0 100%}
+.hrow{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;max-width:1400px;margin:0 auto}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{color:#b9c1c8;font-size:14px;margin:4px 0 0}
+#sync{font-size:13px;padding:4px 10px;border-radius:99px;background:#ffffff1a;white-space:nowrap}
+nav{display:flex;gap:4px;max-width:1400px;margin:14px auto 0;flex-wrap:wrap}
+nav a{color:#d9dee2;text-decoration:none;padding:10px 16px 12px;border-radius:10px 10px 0 0;font-weight:600;min-height:44px}
+nav a.on{background:var(--bg);color:var(--ink)}
+main{max-width:1400px;margin:0 auto;padding:18px max(3vw,16px) 40px}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;grid-template-columns:250px minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:1150px){.grid{grid-template-columns:220px minmax(0,1fr)}.mapcol{grid-column:1/-1}}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.queue{display:none}#pick{display:block!important}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.queue h2,.card h2{font-size:15px;margin:0 0 10px;color:var(--mut);font-weight:600}
+.qitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:10px;min-height:44px}
+.qitem:hover{background:light-dark(#f1f1ec,#272b30)}.qitem.on{border-color:var(--teal);background:light-dark(#eef7f6,#1b2b2c)}
+.qitem b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qitem .tot{font-weight:800;font-variant-numeric:tabular-nums}
+.qitem small{grid-column:1/-1;color:var(--mut);font-size:13px}
+.pill{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.pill.track{background:var(--amber);color:#2a1d05;border-color:transparent}.pill.done{background:var(--ok);color:#fff;border-color:transparent}
+#pick{display:none;width:100%;margin-bottom:12px;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.thead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-start;justify-content:space-between}
+.thead h2{font-size:28px;color:var(--ink);margin:0;font-weight:800;line-height:1.1}
+.who{color:var(--mut);font-size:14px;margin-top:4px}
+.big{font-size:clamp(40px,5vw,56px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;text-align:right}
+.big small{font-size:16px;color:var(--mut);font-weight:600}
+.status{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.seg{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;min-height:44px}
+.seg.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.clock{font-variant-numeric:tabular-nums;font-weight:800;padding:8px 4px}.clock.late{color:var(--red)}
+.bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:16px 0 6px}
+@media(max-width:520px){.bars{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bar{background:none;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:left;min-height:44px}
+.bar.on{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.bar span{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar b{font-variant-numeric:tabular-nums}
+.meter{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.meter i{display:block;height:100%;background:var(--teal)}
+.task h3{font-size:22px;margin:18px 0 2px}.task .how{color:var(--mut);margin:0 0 10px;font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row .pts{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:52px}
+.row .pts.zero{color:var(--mut);font-weight:600}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.tick{display:flex;gap:12px;align-items:center;background:none;border:0;padding:0;text-align:left;min-height:44px;width:100%}
+.box{flex:none;width:28px;height:28px;border:2px solid var(--mut);border-radius:7px;display:grid;place-items:center;font-weight:800}
+.tick[aria-pressed=true] .box{background:var(--teal);border-color:var(--teal);color:#fff}
+.num{width:96px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;text-align:right}
+.unit{color:var(--mut);font-size:14px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:10px;min-width:44px;min-height:44px;padding:6px 10px;font-weight:600}
+.chip.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.hint{font-size:13px;color:var(--mut)}
+textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);resize:vertical}
+.tries{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.fig{position:relative;height:min(78vh,720px);min-height:460px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{font-size:13px;color:var(--mut);margin:8px 0 0}
+.empty{padding:28px 8px;color:var(--mut);text-align:center}
+.form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end}
+@media(max-width:860px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+label.f input,label.f select{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;color:var(--ink)}
+.btn{min-height:44px;border:0;border-radius:10px;padding:10px 18px;background:var(--teal);color:#fff;font-weight:800}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.btn.danger{background:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.total{font-weight:800;font-size:18px}
+.scroll{overflow-x:auto}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:12px}
+.ro{background:light-dark(#fff4e0,#3a2a10);border:1px solid var(--amber);border-radius:10px;padding:10px 14px;margin-bottom:14px;display:none}
+.stat{font-size:13px;color:var(--mut);margin-top:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.meter i{transition:width .3s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="hrow">
+  <div><h1>ME 222 final demonstration</h1>
+   <p class="sub">Five tasks on the arena, 100 points + up to 15 bonus. Evaluator view. Scores stay on this device; use Backup and Restore to move them to another one. <a href="../../labs/final-demo/" style="color:#9fe0df">Student page</a></p></div>
+  <span id="sync">Connecting…</span>
+ </div>
+ <nav><a href="#evaluate" data-v="evaluate">Evaluate</a><a href="#teams" data-v="teams">Teams</a><a href="#results" data-v="results">Results</a></nav>
+</header>
+<main>
+ <div class="ro" id="ro">You can view the scores but not change them. Ask the page owner for Contributor or Editor access.</div>
+
+ <section class="view" id="v-evaluate">
+  <select id="pick" aria-label="Team"></select>
+  <div class="grid">
+   <aside class="queue card"><h2>Teams</h2><div id="queue"></div></aside>
+   <div id="sheet"></div>
+   <div class="mapcol card"><h2 id="maptitle">Arena</h2><div class="fig"><svg id="map" role="img" aria-label="Arena map"></svg></div><p class="legend" id="legend"></p></div>
+  </div>
+ </section>
+
+ <section class="view" id="v-teams">
+  <div class="card">
+   <h2>Add a team</h2>
+   <form class="form" id="addform">
+    <label class="f">Team name<input id="fname" required maxlength="40" placeholder="Team 1"></label>
+    <label class="f">Members<input id="fmem" maxlength="160" placeholder="Names, comma separated"></label>
+    <label class="f">Obstacle sensor<select id="fsen"><option>RPLiDAR</option><option>TF-Luna</option><option>Front ToF</option><option>Other</option></select></label>
+    <label class="f">Slot<input id="fslot" maxlength="40" placeholder="Wed 9 Dec 09:00"></label>
+    <button class="btn" type="submit">Add team</button>
+   </form>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Teams and slots</h2><div class="scroll"><table class="stack" id="teamtable"></table></div></div>
+ </section>
+
+ <section class="view" id="v-results">
+  <div class="card">
+   <div class="tools"><h2 style="margin:0">Results</h2>
+    <div class="ctl"><button class="btn ghost" id="copycsv">Copy as CSV</button><button class="btn ghost" id="savecsv">Download CSV</button><button class="btn ghost" id="backup">Backup</button><label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">Restore<input type="file" id="restore" accept=".json,application/json" hidden></label></div></div>
+   <div class="scroll"><table class="stack" id="restable"></table></div>
+   <p class="stat" id="resstat"></p>
+  </div>
+ </section>
+</main>
+<script>
+{
+const TASKS=[
+ {id:'t1',short:'Drift',name:'Task 1 · Drift',max:20,how:'From checkpoint 1 to 5 in a straight line, hands-off. Start on the centre line.',items:[
+  {id:'enc',type:'check',pts:4,label:'All four encoder counts shown live (Serial Monitor or dashboard)'},
+  {id:'run',type:'check',pts:4,label:'Drives from 1 to 5 hands-off and stops by itself'},
+  {id:'off',type:'measure',unit:'cm',label:'Sideways distance from the centre line at the 450 cm mark',tiers:[[10,12],[20,8],[35,4]]}]},
+ {id:'t2',short:'Distance',name:'Task 2 · Distance',max:20,how:'Pick a distance from 150 to 400 cm. Front of the car on the 0 line; read where the front stops.',items:[
+  {id:'cmd',type:'check',pts:4,label:'Distance given without uploading (Serial command, buttons or ThingsBoard)'},
+  {id:'err',type:'distance',label:'Stop error',tiers:[[5,16],[10,12],[20,8],[40,4]]}]},
+ {id:'t3',short:'Obstacle',name:'Task 3 · Obstacle avoidance',max:20,how:'Box on the main street between 250 and 400 cm. Any sensor. Run 2 puts the box on the other side.',items:[
+  {id:'box',type:'boxpos',label:'Box for the map'},
+  {id:'r1',type:'check',pts:7,label:'Run 1, box sticking out to one side: gets past, no contact'},
+  {id:'r2',type:'check',pts:7,label:'Run 2, box on the other side: gets past, no contact'},
+  {id:'road',type:'check',pts:3,label:'Stays on the road and reaches the 450 cm mark'},
+  {id:'dead',type:'check',pts:3,label:'Boxes across the whole road: stops before them, no contact'}]},
+ {id:'t4',short:'IMU + CNN',name:'Task 4 · IMU + CNN',max:20,how:'The team drives with its controller. Watch the phone page or Serial Monitor counters.',items:[
+  {id:'own',type:'check',pts:4,label:'Model trained on their own data: training summary shown'},
+  {id:'brk',type:'count',of:5,label:'Hard brakes counted as brake, out of 5',map:{5:6,4:6,3:3}},
+  {id:'acc',type:'count',of:5,label:'Hard accelerations counted as accel, out of 5',map:{5:6,4:6,3:3}},
+  {id:'calm',type:'check',pts:4,label:'30 s of normal driving: at most 1 false event'}]},
+ {id:'t5',short:'Cloud',name:'Task 5 · Cloud (ThingsBoard)',max:20,how:'Everything through ThingsBoard. Can be combined with another task, for example Task 2.',items:[
+  {id:'tel',type:'check',pts:6,label:'Live telemetry on the dashboard during a run, at least three values'},
+  {id:'start',type:'check',pts:5,label:'A run started from a dashboard button'},
+  {id:'set',type:'check',pts:5,label:'A setting or target changed from the dashboard, and the car uses it'},
+  {id:'stop',type:'check',pts:4,label:'STOP on the dashboard stops the car within about 1 s'}]},
+ {id:'b',short:'Bonus',name:'Bonus tasks',max:15,how:'Optional, 5 points each, capped at 15.',items:[
+  {id:'turn',type:'count',of:5,label:'B1 · Sharp turns counted as turn, out of 5',map:{5:5,4:5}},
+  {id:'cp',type:'choice',label:'B2 · Checkpoint picked on the dashboard',opts:['2','3']},
+  {id:'mis',type:'check',pts:5,label:'B2 · Turns into that road and stops within 20 cm of the checkpoint'},
+  {id:'curve',type:'check',pts:5,label:'B3 · Drives from 1 to checkpoint 4 along the curved road'}]}];
+const STATUS=[['waiting','Waiting'],['track','On track'],['done','Done']];
+const SLOT_MIN=30;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let teams={},sel=null,task='t1',canWrite=true,store=null,me=null,user=null,names={};
+try{sel=localStorage.getItem('fd.sel');task=localStorage.getItem('fd.task')||'t1'}catch(e){}
+
+/* ---------- scoring ---------- */
+const val=(t,k)=>{const v=t?.v?.[k];return v===undefined?null:v};
+function itemPts(t,T,it){
+ const k=T.id+'.'+it.id,v=val(t,k);
+ if(it.type==='check')return v===true?it.pts:0;
+ if(it.type==='count')return v==null?0:(it.map[v]||0);
+ if(it.type==='measure'){if(v==null||v==='')return 0;const a=Math.abs(+v);for(const[lim,p]of it.tiers)if(a<=lim)return p;return 0}
+ if(it.type==='distance'){const e=distErr(t);if(e==null)return 0;for(const[lim,p]of it.tiers)if(e<=lim)return p;return 0}
+ return 0}
+function distErr(t){const a=val(t,'t2.tgt'),b=val(t,'t2.stop');if(a==null||b==null||a===''||b==='')return null;return Math.abs(+b-+a)}
+const itemMax=it=>it.type==='check'?it.pts:it.type==='count'?Math.max(...Object.values(it.map)):it.tiers?it.tiers[0][1]:0;
+function taskPts(t,T){return Math.min(T.max,T.items.reduce((s,it)=>s+itemPts(t,T,it),0))}
+function totals(t){const per={};let core=0;for(const T of TASKS){per[T.id]=taskPts(t,T);if(T.id!=='b')core+=per[T.id]}return{per,core,bonus:per.b,total:core+per.b}}
+
+/* ---------- storage: shared db, or this browser only ---------- */
+function localStore(){
+ const K='fd.localteams';let data={};try{data=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+ let cb=()=>{};const save=()=>{try{localStorage.setItem(K,JSON.stringify(data))}catch(e){}cb(data)};
+ const merge=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])){a[k]=merge(a[k]||{},b[k])}else a[k]=b[k]}return a};
+ return{shared:false,sub(f){cb=f;setTimeout(()=>f(data),0)},
+  add(d){const id='t'+Date.now().toString(36);data[id]=d;save();return Promise.resolve(id)},
+  patch(id,p){if(data[id])merge(data[id],p);save();return Promise.resolve()},
+  remove(id){delete data[id];save();return Promise.resolve()}}}
+function dbStore(db){
+ const col=db.collection('teams');
+ return{shared:true,sub(f,err){let timer=setTimeout(()=>setSync('Still connecting…'),10000);
+   col.onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(timer)}const o={};for(const d of s.docs)o[d.id]=d.data();f(o,s.metadata)},e=>{clearTimeout(timer);err(e)})},
+  async add(d){const r=col.doc();await r.set(d);return r.id},
+  patch(id,p){return col.doc(id).update(p)},
+  remove(id){return col.doc(id).delete()}}}
+
+/* one write at a time per team, bursts merged */
+const pend={},busy={},tmr={};
+function deep(a,b){for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k]))a[k]=deep(a[k]||{},b[k]);else a[k]=b[k]}return a}
+function write(id,p){
+ if(!canWrite)return;
+ deep(teams[id]||(teams[id]={}),structuredClone(p));
+ pend[id]=deep(pend[id]||{},p);clearTimeout(tmr[id]);tmr[id]=setTimeout(()=>flush(id),350);
+ setSync('Saving…');renderAll(true)}
+async function flush(id){
+ if(busy[id]||!pend[id])return;const p=pend[id];delete pend[id];busy[id]=true;
+ p.at=Date.now();if(me)p.by=me;
+ try{await store.patch(id,p);setSync(store.shared?'Saved for everyone':'Saved on this device')}
+ catch(e){if(e&&e.code==='invalid_argument'&&store.shared){canWrite=false;$('#ro').style.display='block';renderAll()}setSync('Not saved: '+(e&&e.code||'error'))}
+ busy[id]=false;if(pend[id])flush(id)}
+function setSync(s){$('#sync').textContent=s}
+
+/* ---------- views ---------- */
+function route(){const v=(location.hash||'#evaluate').slice(1);const ok=['evaluate','teams','results'].includes(v)?v:'evaluate';
+ document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok))}
+addEventListener('hashchange',route);
+
+const order=()=>Object.entries(teams).filter(([,t])=>t&&t.name).sort((a,b)=>(a[1].slot||'').localeCompare(b[1].slot||'',undefined,{numeric:true})||(a[1].name||'').localeCompare(b[1].name||'',undefined,{numeric:true}));
+const pill=s=>`<span class="pill ${esc(s)}">${esc((STATUS.find(x=>x[0]===s)||STATUS[0])[1])}</span>`;
+
+function renderQueue(){
+ const L=order();
+ $('#queue').innerHTML=L.length?L.map(([id,t])=>`<button class="qitem${id===sel?' on':''}" data-id="${esc(id)}"><b>${esc(t.name)}</b><span class="tot">${totals(t).total}</span><small>${pill(t.status||'waiting')} ${esc(t.slot||'')}</small></button>`).join(''):'<p class="empty">No teams yet. Add them on the Teams tab.</p>';
+ $('#pick').innerHTML=L.map(([id,t])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(t.name)} · ${totals(t).total}</option>`).join('')}
+
+function ctrl(t,T,it){
+ const k=T.id+'.'+it.id,v=val(t,k),dis=canWrite?'':' disabled';
+ if(it.type==='check')return `<button class="tick" data-k="${k}" data-t="check" aria-pressed="${v===true}"${dis}><span class="box">${v===true?'✓':''}</span><span>${esc(it.label)}</span></button>`;
+ if(it.type==='count'){let h=`<div>${esc(it.label)}</div><div class="ctl">`;for(let n=0;n<=it.of;n++)h+=`<button class="chip${v===n?' on':''}" data-k="${k}" data-t="count" data-n="${n}"${dis}>${n}</button>`;return h+`<span class="hint">${esc(Object.entries(it.map).sort((a,b)=>b[0]-a[0]).map(([n,p])=>n+'→'+p).join(' · '))}</span></div>`}
+ if(it.type==='measure')return `<div>${esc(it.label)}</div><div class="ctl"><input class="num" inputmode="decimal" data-k="${k}" data-t="num" value="${v==null?'':esc(v)}" aria-label="${esc(it.label)}"${dis}><span class="unit">${it.unit}</span><span class="hint">${it.tiers.map(([l,p])=>'≤'+l+'→'+p).join(' · ')}</span></div>`;
+ if(it.type==='distance'){const e=distErr(t);return `<div>${esc(it.label)}${e==null?'':': <b>'+e.toFixed(1)+' cm</b>'}</div><div class="ctl"><label class="unit">Target <input class="num" inputmode="decimal" data-k="t2.tgt" data-t="num" value="${esc(val(t,'t2.tgt')??'')}"${dis}></label><label class="unit">Stopped at <input class="num" inputmode="decimal" data-k="t2.stop" data-t="num" value="${esc(val(t,'t2.stop')??'')}"${dis}></label><span class="unit">cm</span></div><div class="hint">${it.tiers.map(([l,p])=>'≤'+l+'→'+p).join(' · ')}</div>`}
+ if(it.type==='choice')return `<div>${esc(it.label)}</div><div class="ctl">${it.opts.map(o=>`<button class="chip${v===o?' on':''}" data-k="${k}" data-t="choice" data-n="${o}"${dis}>${o}</button>`).join('')}</div>`;
+ if(it.type==='boxpos'){const m=val(t,'t3.at'),s=val(t,'t3.side');return `<div>${esc(it.label)} <span class="hint">(no points)</span></div><div class="ctl"><label class="unit">At <input class="num" inputmode="decimal" data-k="t3.at" data-t="num" value="${esc(m??'')}" placeholder="320"${dis}> cm</label>${['left','centre','right'].map(o=>`<button class="chip${s===o?' on':''}" data-k="t3.side" data-t="choice" data-n="${o}"${dis}>${o}</button>`).join('')}</div>`}
+ return ''}
+
+function renderSheet(){
+ const t=teams[sel];
+ if(!t||!t.name){$('#sheet').innerHTML=`<div class="card empty">${order().length?'Pick a team on the left.':'Add the teams on the Teams tab, then score them here.'}</div>`;drawMap();return}
+ const tot=totals(t),T=TASKS.find(x=>x.id===task)||TASKS[0],st=t.status||'waiting';
+ let h=`<div class="card"><div class="thead"><div><h2>${esc(t.name)}</h2><div class="who">${esc(t.members||'')}${t.members?' · ':''}${esc(t.sensor||'')} ${t.slot?'· '+esc(t.slot):''}</div>
+  <div class="status">${STATUS.map(([s,l])=>`<button class="seg${st===s?' on':''}" data-st="${s}"${canWrite?'':' disabled'}>${l}</button>`).join('')}<span class="clock" id="clock"></span></div></div>
+  <div class="big">${tot.total}<small> / 100 + ${tot.bonus} bonus</small></div></div>
+  <div class="bars">${TASKS.map(X=>`<button class="bar${X.id===task?' on':''}" data-task="${X.id}"><span>${esc(X.short)}</span><b>${tot.per[X.id]}</b> / ${X.max}<div class="meter"><i style="width:${100*tot.per[X.id]/X.max}%"></i></div></button>`).join('')}</div>
+  <div class="task"><h3>${esc(T.name)}</h3><p class="how">${esc(T.how)}</p>`;
+ for(const it of T.items){const p=itemPts(t,T,it),mx=itemMax(it);h+=`<div class="row"><div>${ctrl(t,T,it)}</div><div class="pts${p?'':' zero'}">${it.type==='boxpos'||it.type==='choice'?'':p+' / '+mx}</div></div>`}
+ const tries=val(t,T.id+'.tries')||0;
+ h+=`<div class="tries"><span>Attempts</span>${[1,2,3].map(n=>`<button class="chip${tries>=n?' on':''}" data-k="${T.id}.tries" data-t="tries" data-n="${n}"${canWrite?'':' disabled'}>${n}</button>`).join('')}<span class="hint">best attempt counts</span></div>
+  <p style="margin:14px 0 4px">Notes for ${esc(T.short)}</p><textarea data-k="${T.id}.note" aria-label="Notes"${canWrite?'':' disabled'}>${esc(val(t,T.id+'.note')||'')}</textarea></div>
+  <p class="stat" id="lastby"></p></div>`;
+ $('#sheet').innerHTML=h;tick();lastBy(t);drawMap()}
+
+async function lastBy(t){const el=$('#lastby');if(!el||!t.at)return;let who='';
+ if(t.by&&user){try{const ps=await user.profiles([t.by]);who=ps?.[t.by]?.name||''}catch(e){}}
+ el.textContent='Last change '+new Date(t.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+(who?' by '+who:'')}
+
+function tick(){const el=$('#clock'),t=teams[sel];if(!el||!t)return;
+ if(t.status==='track'&&t.started){const s=Math.max(0,(Date.now()-t.started)/1000|0);el.textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');el.classList.toggle('late',s>SLOT_MIN*60);el.title=SLOT_MIN+' minute slot'}
+ else el.textContent=''}
+setInterval(tick,1000);
+
+/* ---------- arena map (cm; y up from the 0 line) ---------- */
+function drawMap(){
+ const s=$('#map'),t=teams[sel]||{},T=TASKS.find(x=>x.id===task)||TASKS[0];
+ const Y=y=>520-y;
+ const cp=[[1,50,16],[2,200,175],[3,-90,175],[4,205,413],[5,50,472]];
+ let r='',lg='';
+ const road='#4b5157',edge='#a9afb4',am='#f0a23a';
+ let g=`<rect x="-102" y="${Y(215)}" width="404" height="80" fill="${road}"/>`;
+ g+=`<rect x="0" y="0" width="100" height="520" fill="${road}"/>`;
+ g+=`<path d="M100 ${Y(214)} A122 158 0 0 0 222 ${Y(372)} L222 ${Y(455)} A122 43 0 0 1 100 ${Y(412)} Z" fill="${road}"/>`;
+ g+=`<rect x="-102" y="${Y(215)}" width="102" height="80" fill="none" stroke="${edge}" stroke-width="2"/><rect x="100" y="${Y(215)}" width="102" height="80" fill="none" stroke="${edge}" stroke-width="2"/>`;
+ g+=`<line x1="50" y1="${Y(8)}" x2="50" y2="${Y(510)}" stroke="#fff" stroke-width="2.5" stroke-dasharray="14 12"/>`;
+ for(let y=0;y<=500;y+=50)g+=`<line x1="2" x2="${y%100?8:14}" y1="${Y(y)}" y2="${Y(y)}" stroke="#fff" stroke-width="1.5"/>`+(y%100?'':`<text x="17" y="${Y(y)+4}" font-size="11" fill="#e8eaec">${y}</text>`);
+ // task overlays
+ const line=(pts,c=am)=>`<polyline points="${pts.map(([x,y])=>x+','+Y(y)).join(' ')}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>`;
+ if(T.id==='t1'){r+=line([[50,16],[50,472]]);const o=val(t,'t1.off');r+=`<line x1="0" x2="100" y1="${Y(450)}" y2="${Y(450)}" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  if(o!=null&&o!==''){const x=50+Math.max(-48,Math.min(48,+o));r+=`<circle cx="${x}" cy="${Y(450)}" r="7" fill="${am}" stroke="#222" stroke-width="2"/>`}
+  lg='Route 1 → 5. Dashed line: the 450 cm mark where the sideways distance is measured.'}
+ if(T.id==='t2'){const a=+val(t,'t2.tgt'),b=+val(t,'t2.stop');r+=`<line x1="0" x2="100" y1="${Y(0)}" y2="${Y(0)}" stroke="${am}" stroke-width="4"/>`;
+  if(a){r+=line([[50,0],[50,a]],'#3fb3b2')+`<line x1="-8" x2="108" y1="${Y(a)}" y2="${Y(a)}" stroke="#3fb3b2" stroke-width="4"/><text x="110" y="${Y(a)+4}" font-size="13" fill="var(--ink)">target ${a}</text>`}
+  if(b){r+=`<line x1="-8" x2="108" y1="${Y(b)}" y2="${Y(b)}" stroke="${am}" stroke-width="4"/><text x="110" y="${Y(b)+(a&&Math.abs(a-b)<12?18:4)}" font-size="13" fill="var(--ink)">stopped ${b}</text>`}
+  lg='Start with the front of the car on the 0 line. Teal: target. Amber: where it stopped.'}
+ if(T.id==='t3'){r+=line([[50,16],[50,472]]);const at=+val(t,'t3.at')||320,sd=val(t,'t3.side')||'right',x=sd==='left'?8:sd==='centre'?35:62;
+  r+=`<rect x="0" y="${Y(400)}" width="100" height="150" fill="${am}" opacity=".16"/><rect x="${x}" y="${Y(at+15)}" width="30" height="30" rx="3" fill="#efe9dc" stroke="#222" stroke-width="2"/>`;
+  lg='Shaded: where the box may go (250–400 cm). Set its mark and side above to show it here.'}
+ if(T.id==='t4'){lg='No set route: the team drives the car anywhere on the arena.'}
+ if(T.id==='t5'){r+=line([[50,16],[50,472]],'#3fb3b2');lg='Any run, started and stopped from the ThingsBoard dashboard.'}
+ if(T.id==='b'){const c=val(t,'b.cp');r+=line([[50,16],[50,175],c==='3'?[-90,175]:[200,175]],c?am:'#8a9096');r+=line([[50,16],[50,214],[95,300],[150,380],[205,413]],'#3fb3b2');
+  lg='Amber: B2 to the checkpoint picked ('+(c||'2 or 3')+'). Teal: B3 along the curved road to 4.'}
+ for(const[n,x,y]of cp)r+=`<circle cx="${x}" cy="${Y(y)}" r="15" fill="#fff" stroke="#1f7f80" stroke-width="4"/><text x="${x}" y="${Y(y)+6}" text-anchor="middle" font-size="17" font-weight="800" fill="#1c2329">${n}</text>`;
+ s.setAttribute('viewBox','-112 -6 345 534');s.setAttribute('preserveAspectRatio','xMidYMid meet');
+ s.innerHTML=g+r;$('#legend').textContent=lg;$('#maptitle').textContent='Arena · '+T.short}
+
+function renderTeams(){
+ const L=order();
+ $('#teamtable').innerHTML='<thead><tr><th>Team</th><th>Members</th><th>Sensor</th><th>Slot</th><th>Status</th><th></th></tr></thead><tbody>'+
+ (L.length?L.map(([id,t])=>`<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.members||'')}</td><td>${esc(t.sensor||'')}</td><td>${esc(t.slot||'')}</td><td>${pill(t.status||'waiting')}</td>
+  <td class="n">${canWrite?`<button class="btn ghost" data-edit="${esc(id)}">Edit</button> <button class="btn ghost" data-del="${esc(id)}">Delete</button>`:''}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">No teams yet.</td></tr>')+'</tbody>'}
+
+function resultRows(){return order().map(([id,t])=>({t,s:totals(t)})).sort((a,b)=>b.s.total-a.s.total)}
+function renderResults(){
+ const R=resultRows();
+ $('#restable').innerHTML='<thead><tr><th>Team</th><th>Status</th>'+TASKS.map(T=>`<th class="n">${esc(T.short)}</th>`).join('')+'<th class="n">Total</th></tr></thead><tbody>'+
+ (R.length?R.map(({t,s})=>`<tr><td><b>${esc(t.name)}</b><div class="hint">${esc(t.sensor||'')}</div></td><td>${pill(t.status||'waiting')}</td>${TASKS.map(T=>`<td class="n">${s.per[T.id]}</td>`).join('')}<td class="n total">${s.total}</td></tr>`).join(''):'<tr><td colspan="9" class="empty">No teams yet.</td></tr>')+'</tbody>';
+ const done=R.filter(r=>r.t.status==='done');
+ $('#resstat').textContent=R.length?`${done.length} of ${R.length} teams done${done.length?' · average of finished teams '+(done.reduce((a,r)=>a+r.s.total,0)/done.length).toFixed(1):''}. Total = tasks (max 100) + bonus (max 15).`:''}
+function csv(){const q=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
+ const head=['Team','Members','Sensor','Slot','Status',...TASKS.map(T=>T.short),'Total','Notes'];
+ return [head.map(q).join(','),...resultRows().map(({t,s})=>[t.name,t.members,t.sensor,t.slot,t.status||'waiting',...TASKS.map(T=>s.per[T.id]),s.total,TASKS.map(T=>val(t,T.id+'.note')?T.short+': '+val(t,T.id+'.note'):'').filter(Boolean).join(' | ')].map(q).join(','))].join('\n')}
+
+function renderAll(keepInputs){
+ renderQueue();renderTeams();renderResults();
+ const a=document.activeElement;
+ if(keepInputs&&a&&$('#sheet').contains(a)&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')){updateLive();return}
+ renderSheet()}
+function updateLive(){const t=teams[sel];if(!t)return;const tot=totals(t);
+ const big=document.querySelector('.big');if(big)big.innerHTML=`${tot.total}<small> / 100 + ${tot.bonus} bonus</small>`;
+ document.querySelectorAll('.bar').forEach(b=>{const X=TASKS.find(x=>x.id===b.dataset.task);b.querySelector('b').textContent=tot.per[X.id];b.querySelector('i').style.width=100*tot.per[X.id]/X.max+'%'});
+ const T=TASKS.find(x=>x.id===task);document.querySelectorAll('.task .row').forEach((row,i)=>{const it=T.items[i];if(!it)return;const p=itemPts(t,T,it);const el=row.querySelector('.pts');if(el&&it.type!=='boxpos'&&it.type!=='choice'){el.textContent=p+' / '+itemMax(it);el.classList.toggle('zero',!p)}});
+ drawMap()}
+
+/* ---------- events ---------- */
+function choose(id){sel=id;try{localStorage.setItem('fd.sel',id)}catch(e){}renderQueue();renderSheet()}
+$('#queue').addEventListener('click',e=>{const b=e.target.closest('.qitem');if(b)choose(b.dataset.id)});
+$('#pick').addEventListener('change',e=>choose(e.target.value));
+const putv=(k,v)=>write(sel,{v:{[k]:v}});
+$('#sheet').addEventListener('click',e=>{
+ const bar=e.target.closest('.bar');if(bar){task=bar.dataset.task;try{localStorage.setItem('fd.task',task)}catch(x){}renderSheet();return}
+ const st=e.target.closest('[data-st]');if(st){const s=st.dataset.st,t=teams[sel],p={status:s};if(s==='track'&&!(t.status==='track'&&t.started))p.started=Date.now();write(sel,p);return}
+ const b=e.target.closest('[data-k]');if(!b||b.tagName==='INPUT'||b.tagName==='TEXTAREA')return;
+ const k=b.dataset.k,ty=b.dataset.t,cur=val(teams[sel],k);
+ if(ty==='check')putv(k,cur!==true);
+ if(ty==='count'){const n=+b.dataset.n;putv(k,cur===n?null:n)}
+ if(ty==='choice'){const n=b.dataset.n;putv(k,cur===n?null:n)}
+ if(ty==='tries'){const n=+b.dataset.n;putv(k,cur===n?n-1:n)}});
+$('#sheet').addEventListener('input',e=>{const el=e.target;if(!el.dataset.k)return;
+ if(el.tagName==='TEXTAREA'){putv(el.dataset.k,el.value.slice(0,1000));return}
+ const s=el.value.trim().replace(',','.');if(s===''){putv(el.dataset.k,null);return}const n=parseFloat(s);if(!isNaN(n))putv(el.dataset.k,n)});
+$('#sheet').addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!($('#sheet').contains(a)&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')))renderSheet()},0));
+
+let editing=null;
+$('#addform').addEventListener('submit',async e=>{e.preventDefault();if(!canWrite)return;
+ const d={name:$('#fname').value.trim().slice(0,40),members:$('#fmem').value.trim().slice(0,160),sensor:$('#fsen').value,slot:$('#fslot').value.trim().slice(0,40)};
+ if(!d.name)return;
+ try{if(editing){write(editing,d);editing=null;$('#addform button').textContent='Add team'}
+  else{d.status='waiting';d.v={};d.created=Date.now();const id=await store.add(d);if(!sel)sel=id}
+  e.target.reset();setSync(store.shared?'Saved for everyone':'Saved on this device')}
+ catch(err){setSync('Not saved: '+(err&&err.code||'error'));if(err&&err.code==='quota_exceeded')setSync('Storage is full')}});
+$('#teamtable').addEventListener('click',e=>{
+ const ed=e.target.closest('[data-edit]'),dl=e.target.closest('[data-del]');
+ if(ed){const t=teams[ed.dataset.edit];editing=ed.dataset.edit;$('#fname').value=t.name||'';$('#fmem').value=t.members||'';$('#fsen').value=t.sensor||'RPLiDAR';$('#fslot').value=t.slot||'';$('#addform button').textContent='Save changes';$('#fname').focus()}
+ if(dl){if(dl.dataset.sure){store.remove(dl.dataset.del).catch(()=>setSync('Not deleted'));if(sel===dl.dataset.del)sel=null}
+  else{dl.dataset.sure='1';dl.textContent='Sure? Delete';dl.classList.add('danger');setTimeout(()=>{dl.dataset.sure='';dl.textContent='Delete';dl.classList.remove('danger')},4000)}}});
+const dlfile=(name,data,type)=>{const u=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+$('#savecsv').addEventListener('click',()=>dlfile('me222-final-demo.csv',csv(),'text/csv'));
+$('#backup').addEventListener('click',()=>dlfile('me222-final-demo-backup.json',JSON.stringify(teams,null,1),'application/json'));
+/* Restore merges: for each team, the copy changed last wins */
+$('#restore').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const o=JSON.parse(await f.text());if(!o||typeof o!=='object'||Array.isArray(o))throw 0;
+  const K='fd.localteams',cur=JSON.parse(localStorage.getItem(K)||'{}');let n=0;
+  for(const id in o){const t=o[id];if(!t||typeof t!=='object'||typeof t.name!=='string')continue;if(!cur[id]||(t.at||t.created||0)>=(cur[id].at||cur[id].created||0)){cur[id]=t;n++}}
+  localStorage.setItem(K,JSON.stringify(cur));location.reload()}catch(x){setSync('Not a backup file')}});
+$('#copycsv').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv());$('#copycsv').textContent='Copied'}catch(e){$('#copycsv').textContent='Copy refused'}setTimeout(()=>$('#copycsv').textContent='Copy as CSV',2000)});
+
+/* ---------- start ---------- */
+route();renderAll();
+(async()=>{
+ store=localStore();setSync('Saved on this device');
+ store.sub((o,m)=>{for(const id in o){if(pend[id]||busy[id])o[id]=deep(structuredClone(o[id]),pend[id]||{})}
+  teams=o;if(sel&&!teams[sel])sel=null;if(!sel){const f=order()[0];if(f)sel=f[0]}
+  if(store.shared&&m&&!m.fromCache&&!Object.keys(pend).length)setSync('Live · saved for everyone');renderAll(true)},
+  e=>setSync(e&&e.code==='revoked'?'Access changed':'Live updates stopped. Reload to reconnect.'));
+})();
+}
+</script>
+</body>
+</html>
