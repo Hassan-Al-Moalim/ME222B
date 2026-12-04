@@ -45,7 +45,7 @@ the main street ends at **5**.
 
 ## Rules
 
-- **Three attempts per task.** The best attempt counts.
+- **Three attempts per task.** For each check, the best result from any attempt counts.
 - **Hands off.** Once the car starts, nobody touches it or its controller
   (Task 4 is the exception: you drive it). Touching ends the attempt.
 - **Start from a button or a command:** the BOOT button, the Serial Monitor
@@ -58,6 +58,20 @@ the main street ends at **5**.
 - About **30 minutes per team.** Have the car charged, the code uploaded and
   your ThingsBoard dashboard open when your slot starts.
 
+## How each check is scored
+
+| Type | How it works |
+| --- | --- |
+| **All or nothing** | Full points if the car does what the check says, 0 if it does not. No partial points. |
+| **Scale** | The evaluator measures a distance in cm and the points follow the steps in the table. Past the last step, 0. |
+| **By count** | You repeat the move 5 times. Points follow how many the car labels correctly. |
+
+- **Attempts:** up to 3 per task. For each check, the best result from any
+  attempt counts. A check you never show scores 0.
+- **Task 5** checks can be shown during any task, in any order.
+- **Total:** Tasks 1–5 out of 100, plus up to 15 bonus points. Bonus never
+  takes points away.
+
 ## Task 1 · Drift (20 points)
 
 The car starts at checkpoint 1 on the dashed centre line, pointing along it.
@@ -65,9 +79,9 @@ You start it, then nobody touches it until it stops.
 
 | What the evaluator checks | Points |
 | --- | --- |
-| You show all four wheel encoder counts changing live, on the Serial Monitor or the dashboard. All four numbers must change while the wheels turn. | 4 |
-| The car drives to checkpoint 5 and stops on its own. No touching and no steering from a controller. | 4 |
-| How far the car is from the centre line when it passes the 450 cm mark: ≤ 10 cm = 12, ≤ 20 cm = 8, ≤ 35 cm = 4 | 12 |
+| You show all four wheel encoder counts changing live, on the Serial Monitor or the dashboard. All four numbers must change while the wheels turn. *All or nothing* | 4 |
+| The car drives to checkpoint 5 and stops on its own. No touching and no steering from a controller. *All or nothing* | 4 |
+| How far the car is from the centre line when it passes the 450 cm mark: *Scale:* ≤ 10 cm → 12, ≤ 20 cm → 8, ≤ 35 cm → 4, more → 0 | 12 |
 
 !!! question "Why four encoders?"
     Every motor, gearbox and wheel is a little different, and on a
@@ -85,8 +99,8 @@ car starts on the **0** line. The car drives that far and stops.
 
 | What the evaluator checks | Points |
 | --- | --- |
-| You give the car the distance without uploading new code: typed in the Serial Monitor, set with buttons, or sent from ThingsBoard. | 4 |
-| How far from the target the front of the car stopped: ≤ 5 cm = 16, ≤ 10 cm = 12, ≤ 20 cm = 8, ≤ 40 cm = 4 | 16 |
+| You give the car the distance without uploading new code: typed in the Serial Monitor, set with buttons, or sent from ThingsBoard. *All or nothing* | 4 |
+| How far from the target the front of the car stopped: *Scale:* ≤ 5 cm → 16, ≤ 10 cm → 12, ≤ 20 cm → 8, ≤ 40 cm → 4, more → 0 | 16 |
 
 ## Task 3 · Obstacle avoidance (20 points)
 
@@ -96,10 +110,10 @@ road somewhere between the **250 and 400 cm** marks. Any sensor is fine.
 
 | What the evaluator checks | Points |
 | --- | --- |
-| Run 1: box on one half of the road. The car goes around it without touching it. | 7 |
-| Run 2: box on the other half. The car goes around it without touching it. | 7 |
-| In both runs the car stays on the road and reaches the 450 cm mark. | 3 |
-| Run 3: boxes block the whole road. The car stops before them without touching. | 3 |
+| Run 1: box on one half of the road. The car goes around it without touching it. *All or nothing* | 7 |
+| Run 2: box on the other half. The car goes around it without touching it. *All or nothing* | 7 |
+| In both runs the car stays on the road and reaches the 450 cm mark. *All or nothing* | 3 |
+| Run 3: boxes block the whole road. The car stops before them without touching. *All or nothing* | 3 |
 
 ## Task 4 · IMU + CNN (20 points)
 
@@ -109,10 +123,10 @@ or the Serial Monitor.
 
 | What the evaluator checks | Points |
 | --- | --- |
-| You show your training results (test accuracy and confusion matrix), so the model on the car is clearly trained on your own recordings. | 4 |
-| You brake hard 5 times. The car labels 4 or 5 of them *brake* = 6, 3 of them = 3. | 6 |
-| You accelerate hard 5 times. The car labels 4 or 5 of them *accel* = 6, 3 of them = 3. | 6 |
-| 30 seconds of normal driving: at most 1 wrong event (a brake, accel or turn that did not happen). | 4 |
+| You show your training results (test accuracy and confusion matrix), so the model on the car is clearly trained on your own recordings. *All or nothing* | 4 |
+| You brake hard 5 times. *By count:* 4 or 5 labelled *brake* → 6, 3 → 3, 0 to 2 → 0 | 6 |
+| You accelerate hard 5 times. *By count:* 4 or 5 labelled *accel* → 6, 3 → 3, 0 to 2 → 0 | 6 |
+| 30 seconds of normal driving: at most 1 wrong event (a brake, accel or turn that did not happen). *All or nothing* | 4 |
 
 ## Task 5 · Cloud (20 points)
 
@@ -121,10 +135,10 @@ to 8. The evaluator ticks each one whenever they see it, during any task.
 
 | What the evaluator checks | Points |
 | --- | --- |
-| The dashboard shows live values from the car while it drives: at least 3 values updating, for example distance, speed, heading or obstacle distance. | 6 |
-| Pressing a button on the dashboard starts the car. | 5 |
-| A value changed on the dashboard changes what the car does, for example the target distance for Task 2, or the speed. | 5 |
-| Pressing STOP on the dashboard stops the car within about 1 second. | 4 |
+| The dashboard shows live values from the car while it drives: at least 3 values updating, for example distance, speed, heading or obstacle distance. *All or nothing* | 6 |
+| Pressing a button on the dashboard starts the car. *All or nothing* | 5 |
+| A value changed on the dashboard changes what the car does, for example the target distance for Task 2, or the speed. *All or nothing* | 5 |
+| Pressing STOP on the dashboard stops the car within about 1 second. *All or nothing* | 4 |
 
 ## Bonus tasks (up to +15)
 
@@ -132,9 +146,9 @@ Optional. Each is worth 5 points, on top of the 100.
 
 | Bonus | What the evaluator checks | Points |
 | --- | --- | --- |
-| B1 · Sharp turns | You make 5 sharp turns. The car labels 4 or 5 of them *turn*. | 5 |
-| B2 · Checkpoint mission | The evaluator picks checkpoint 2 or 3 on your dashboard. The car drives from 1 into that side road and stops within 20 cm of the checkpoint. | 5 |
-| B3 · Curved road | The car drives from checkpoint 1 to checkpoint 4 along the curved road, staying on it. | 5 |
+| B1 · Sharp turns | You make 5 sharp turns. *By count:* 4 or 5 labelled *turn* → 5, 0 to 3 → 0 | 5 |
+| B2 · Checkpoint mission | The evaluator picks checkpoint 2 or 3 on your dashboard. The car drives from 1 into that side road and stops within 20 cm of the checkpoint. *All or nothing* | 5 |
+| B3 · Curved road | The car drives from checkpoint 1 to checkpoint 4 along the curved road, staying on it. *All or nothing* | 5 |
 
 ## Checklist before your slot
 
