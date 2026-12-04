@@ -99,6 +99,10 @@ td.total{font-weight:800;font-size:18px}
 .stat{font-size:13px;color:var(--mut);margin-top:10px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){.meter i{transition:width .3s}}
+.task{scroll-margin-top:12px}.task h3{display:flex;justify-content:space-between;gap:10px;border-top:3px solid var(--ink);padding-top:12px;margin-top:26px!important}
+.ih{margin:2px 0 0}.tick+.ih{margin-left:40px}.secpts{font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{flex:1 1 180px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+@media(min-width:1151px){.mapcol{position:sticky;top:12px}.fig{height:min(72vh,680px)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -151,34 +155,34 @@ td.total{font-weight:800;font-size:18px}
 <script>
 {
 const TASKS=[
- {id:'t1',short:'Drift',name:'Task 1 · Drift',max:20,how:'From checkpoint 1 to 5 in a straight line, hands-off. Start on the centre line.',items:[
-  {id:'enc',type:'check',pts:4,label:'All four encoder counts shown live (Serial Monitor or dashboard)'},
-  {id:'run',type:'check',pts:4,label:'Drives from 1 to 5 hands-off and stops by itself'},
-  {id:'off',type:'measure',unit:'cm',label:'Sideways distance from the centre line at the 450 cm mark',tiers:[[10,12],[20,8],[35,4]]}]},
- {id:'t2',short:'Distance',name:'Task 2 · Distance',max:20,how:'Pick a distance from 150 to 400 cm. Front of the car on the 0 line; read where the front stops.',items:[
-  {id:'cmd',type:'check',pts:4,label:'Distance given without uploading (Serial command, buttons or ThingsBoard)'},
-  {id:'err',type:'distance',label:'Stop error',tiers:[[5,16],[10,12],[20,8],[40,4]]}]},
- {id:'t3',short:'Obstacle',name:'Task 3 · Obstacle avoidance',max:20,how:'Box on the main street between 250 and 400 cm. Any sensor. Run 2 puts the box on the other side.',items:[
-  {id:'box',type:'boxpos',label:'Box for the map'},
-  {id:'r1',type:'check',pts:7,label:'Run 1, box sticking out to one side: gets past, no contact'},
-  {id:'r2',type:'check',pts:7,label:'Run 2, box on the other side: gets past, no contact'},
-  {id:'road',type:'check',pts:3,label:'Stays on the road and reaches the 450 cm mark'},
-  {id:'dead',type:'check',pts:3,label:'Boxes across the whole road: stops before them, no contact'}]},
- {id:'t4',short:'IMU + CNN',name:'Task 4 · IMU + CNN',max:20,how:'The team drives with its controller. Watch the phone page or Serial Monitor counters.',items:[
-  {id:'own',type:'check',pts:4,label:'Model trained on their own data: training summary shown'},
-  {id:'brk',type:'count',of:5,label:'Hard brakes counted as brake, out of 5',map:{5:6,4:6,3:3}},
-  {id:'acc',type:'count',of:5,label:'Hard accelerations counted as accel, out of 5',map:{5:6,4:6,3:3}},
-  {id:'calm',type:'check',pts:4,label:'30 s of normal driving: at most 1 false event'}]},
- {id:'t5',short:'Cloud',name:'Task 5 · Cloud (ThingsBoard)',max:20,how:'Everything through ThingsBoard. Can be combined with another task, for example Task 2.',items:[
-  {id:'tel',type:'check',pts:6,label:'Live telemetry on the dashboard during a run, at least three values'},
-  {id:'start',type:'check',pts:5,label:'A run started from a dashboard button'},
-  {id:'set',type:'check',pts:5,label:'A setting or target changed from the dashboard, and the car uses it'},
-  {id:'stop',type:'check',pts:4,label:'STOP on the dashboard stops the car within about 1 s'}]},
- {id:'b',short:'Bonus',name:'Bonus tasks',max:15,how:'Optional, 5 points each, capped at 15.',items:[
-  {id:'turn',type:'count',of:5,label:'B1 · Sharp turns counted as turn, out of 5',map:{5:5,4:5}},
-  {id:'cp',type:'choice',label:'B2 · Checkpoint picked on the dashboard',opts:['2','3']},
-  {id:'mis',type:'check',pts:5,label:'B2 · Turns into that road and stops within 20 cm of the checkpoint'},
-  {id:'curve',type:'check',pts:5,label:'B3 · Drives from 1 to checkpoint 4 along the curved road'}]}];
+ {id:'t1',short:'Drift',name:'Task 1 · Drift',max:20,how:'The car starts at checkpoint 1 on the dashed centre line, pointing along it. The team starts it, then nobody touches it until it stops.',items:[
+  {id:'enc',type:'check',pts:4,label:'Shows all four wheel encoder counts changing live',hint:'On the Serial Monitor or the dashboard, while the wheels turn. All four numbers must change.'},
+  {id:'run',type:'check',pts:4,label:'Drives to checkpoint 5 and stops on its own',hint:'No touching and no steering from a controller. It must stop by itself before the end of the road.'},
+  {id:'off',type:'measure',unit:'cm',label:'How far the car is from the centre line at the 450 cm mark',hint:'Measure from the dashed line to the middle of the car as it passes 450 cm, and type it in.',tiers:[[10,12],[20,8],[35,4]]}]},
+ {id:'t2',short:'Distance',name:'Task 2 · Distance',max:20,how:'You say a distance between 150 and 400 cm. The front of the car starts on the 0 line. The car drives that far and stops.',items:[
+  {id:'cmd',type:'check',pts:4,label:'The team gives the car the distance without uploading new code',hint:'Typed in the Serial Monitor, set with buttons, or sent from ThingsBoard.'},
+  {id:'err',type:'distance',label:'How far from the target the car stopped',hint:'Type the distance you asked for and the ruler mark at the front of the car when it stopped.',tiers:[[5,16],[10,12],[20,8],[40,4]]}]},
+ {id:'t3',short:'Obstacle',name:'Task 3 · Obstacle avoidance',max:20,how:'The car drives from checkpoint 1 toward 5. You put a box on the road somewhere between the 250 and 400 cm marks.',items:[
+  {id:'box',type:'boxpos',label:'Where you put the box (only for the map)'},
+  {id:'r1',type:'check',pts:7,label:'Run 1: box on one half of the road. The car goes around it without touching it'},
+  {id:'r2',type:'check',pts:7,label:'Run 2: box on the other half. The car goes around it without touching it'},
+  {id:'road',type:'check',pts:3,label:'In both runs the car stays on the road and reaches the 450 cm mark'},
+  {id:'dead',type:'check',pts:3,label:'Run 3: boxes block the whole road. The car stops before them without touching'}]},
+ {id:'t4',short:'IMU + CNN',name:'Task 4 · IMU + CNN',max:20,how:'The team drives the car by hand with its controller. The CNN on the car must name each move. Watch the event counters on the phone page or the Serial Monitor.',items:[
+  {id:'own',type:'check',pts:4,label:'Shows their training results: test accuracy and confusion matrix',hint:'This shows the model on the car was trained on their own recordings.'},
+  {id:'brk',type:'count',of:5,label:'The team brakes hard 5 times. How many did the car label "brake"?',hint:'Tap the number. 4 or 5 = 6 points, 3 = 3 points.',map:{5:6,4:6,3:3}},
+  {id:'acc',type:'count',of:5,label:'The team accelerates hard 5 times. How many did the car label "accel"?',hint:'Tap the number. 4 or 5 = 6 points, 3 = 3 points.',map:{5:6,4:6,3:3}},
+  {id:'calm',type:'check',pts:4,label:'30 seconds of normal driving: at most 1 wrong event',hint:'A wrong event is a brake, accel or turn the car reports that did not happen.'}]},
+ {id:'t5',short:'Cloud',name:'Task 5 · Cloud (ThingsBoard)',max:20,how:'Everything through the team\'s ThingsBoard dashboard. Tick each one whenever you see it, during any task.',items:[
+  {id:'tel',type:'check',pts:6,label:'The dashboard shows live values from the car while it drives',hint:'At least 3 values updating, for example distance, speed, heading or obstacle distance.'},
+  {id:'start',type:'check',pts:5,label:'Pressing a button on the dashboard starts the car'},
+  {id:'set',type:'check',pts:5,label:'A value changed on the dashboard changes what the car does',hint:'For example the target distance for Task 2, or the speed.'},
+  {id:'stop',type:'check',pts:4,label:'Pressing STOP on the dashboard stops the car within about 1 second'}]},
+ {id:'b',short:'Bonus',name:'Bonus tasks',max:15,how:'Optional. 5 points each, up to 15.',items:[
+  {id:'turn',type:'count',of:5,label:'B1 · The team makes 5 sharp turns. How many did the car label "turn"?',hint:'Tap the number. 4 or 5 = 5 points.',map:{5:5,4:5}},
+  {id:'cp',type:'choice',label:'B2 · Checkpoint you pick on their dashboard',opts:['2','3']},
+  {id:'mis',type:'check',pts:5,label:'B2 · The car drives from 1 into that side road and stops within 20 cm of the checkpoint'},
+  {id:'curve',type:'check',pts:5,label:'B3 · The car drives from checkpoint 1 to checkpoint 4 along the curved road, staying on it'}]}];
 const STATUS=[['waiting','Waiting'],['track','On track'],['done','Done']];
 const SLOT_MIN=30;
 const $=s=>document.querySelector(s);
@@ -250,9 +254,9 @@ function renderQueue(){
 function ctrl(t,T,it){
  const k=T.id+'.'+it.id,v=val(t,k),dis=canWrite?'':' disabled';
  if(it.type==='check')return `<button class="tick" data-k="${k}" data-t="check" aria-pressed="${v===true}"${dis}><span class="box">${v===true?'✓':''}</span><span>${esc(it.label)}</span></button>`;
- if(it.type==='count'){let h=`<div>${esc(it.label)}</div><div class="ctl">`;for(let n=0;n<=it.of;n++)h+=`<button class="chip${v===n?' on':''}" data-k="${k}" data-t="count" data-n="${n}"${dis}>${n}</button>`;return h+`<span class="hint">${esc(Object.entries(it.map).sort((a,b)=>b[0]-a[0]).map(([n,p])=>n+'→'+p).join(' · '))}</span></div>`}
- if(it.type==='measure')return `<div>${esc(it.label)}</div><div class="ctl"><input class="num" inputmode="decimal" data-k="${k}" data-t="num" value="${v==null?'':esc(v)}" aria-label="${esc(it.label)}"${dis}><span class="unit">${it.unit}</span><span class="hint">${it.tiers.map(([l,p])=>'≤'+l+'→'+p).join(' · ')}</span></div>`;
- if(it.type==='distance'){const e=distErr(t);return `<div>${esc(it.label)}${e==null?'':': <b>'+e.toFixed(1)+' cm</b>'}</div><div class="ctl"><label class="unit">Target <input class="num" inputmode="decimal" data-k="t2.tgt" data-t="num" value="${esc(val(t,'t2.tgt')??'')}"${dis}></label><label class="unit">Stopped at <input class="num" inputmode="decimal" data-k="t2.stop" data-t="num" value="${esc(val(t,'t2.stop')??'')}"${dis}></label><span class="unit">cm</span></div><div class="hint">${it.tiers.map(([l,p])=>'≤'+l+'→'+p).join(' · ')}</div>`}
+ if(it.type==='count'){let h=`<div>${esc(it.label)}</div><div class="ctl">`;for(let n=0;n<=it.of;n++)h+=`<button class="chip${v===n?' on':''}" data-k="${k}" data-t="count" data-n="${n}"${dis}>${n}</button>`;return h+'</div>'}
+ if(it.type==='measure')return `<div>${esc(it.label)}</div><div class="ctl"><input class="num" inputmode="decimal" data-k="${k}" data-t="num" value="${v==null?'':esc(v)}" aria-label="${esc(it.label)}"${dis}><span class="unit">${it.unit}</span><span class="hint">${it.tiers.map(([l,p])=>'≤ '+l+' cm = '+p).join(' · ')}</span></div>`;
+ if(it.type==='distance'){const e=distErr(t);return `<div>${esc(it.label)}${e==null?'':': <b>'+e.toFixed(1)+' cm</b>'}</div><div class="ctl"><label class="unit">Target <input class="num" inputmode="decimal" data-k="t2.tgt" data-t="num" value="${esc(val(t,'t2.tgt')??'')}"${dis}></label><label class="unit">Stopped at <input class="num" inputmode="decimal" data-k="t2.stop" data-t="num" value="${esc(val(t,'t2.stop')??'')}"${dis}></label><span class="unit">cm</span></div><div class="hint">${it.tiers.map(([l,p])=>'≤ '+l+' cm = '+p).join(' · ')}</div>`}
  if(it.type==='choice')return `<div>${esc(it.label)}</div><div class="ctl">${it.opts.map(o=>`<button class="chip${v===o?' on':''}" data-k="${k}" data-t="choice" data-n="${o}"${dis}>${o}</button>`).join('')}</div>`;
  if(it.type==='boxpos'){const m=val(t,'t3.at'),s=val(t,'t3.side');return `<div>${esc(it.label)} <span class="hint">(no points)</span></div><div class="ctl"><label class="unit">At <input class="num" inputmode="decimal" data-k="t3.at" data-t="num" value="${esc(m??'')}" placeholder="320"${dis}> cm</label>${['left','centre','right'].map(o=>`<button class="chip${s===o?' on':''}" data-k="t3.side" data-t="choice" data-n="${o}"${dis}>${o}</button>`).join('')}</div>`}
  return ''}
@@ -260,18 +264,20 @@ function ctrl(t,T,it){
 function renderSheet(){
  const t=teams[sel];
  if(!t||!t.name){$('#sheet').innerHTML=`<div class="card empty">${order().length?'Pick a team on the left.':'Add the teams on the Teams tab, then score them here. The full rubric is on the <a href="#rubric">Rubric</a> tab.'}</div>`;drawMap();return}
- const tot=totals(t),T=TASKS.find(x=>x.id===task)||TASKS[0],st=t.status||'waiting';
+ const tot=totals(t),st=t.status||'waiting',dis=canWrite?'':' disabled';
  let h=`<div class="card"><div class="thead"><div><h2>${esc(t.name)}</h2><div class="who">${esc([t.members,t.slot].filter(Boolean).join(' · '))}</div>
-  <div class="status">${STATUS.map(([s,l])=>`<button class="seg${st===s?' on':''}" data-st="${s}"${canWrite?'':' disabled'}>${l}</button>`).join('')}<span class="clock" id="clock"></span></div></div>
+  <div class="status">${STATUS.map(([s,l])=>`<button class="seg${st===s?' on':''}" data-st="${s}"${dis}>${l}</button>`).join('')}<span class="clock" id="clock"></span></div></div>
   <div class="big">${tot.total}<small> / 100 + ${tot.bonus} bonus</small></div></div>
-  <div class="bars">${TASKS.map(X=>`<button class="bar${X.id===task?' on':''}" data-task="${X.id}"><span>${esc(X.short)}</span><b>${tot.per[X.id]}</b> / ${X.max}<div class="meter"><i style="width:${100*tot.per[X.id]/X.max}%"></i></div></button>`).join('')}</div>
-  <div class="task"><h3>${esc(T.name)}</h3><p class="how">${esc(T.how)}</p>`;
- for(const it of T.items){const p=itemPts(t,T,it),mx=itemMax(it);h+=`<div class="row"><div>${ctrl(t,T,it)}</div><div class="pts${p?'':' zero'}">${it.type==='boxpos'||it.type==='choice'?'':p+' / '+mx}</div></div>`}
- const tries=val(t,T.id+'.tries')||0;
- h+=`<div class="tries"><span>Attempts</span>${[1,2,3].map(n=>`<button class="chip${tries>=n?' on':''}" data-k="${T.id}.tries" data-t="tries" data-n="${n}"${canWrite?'':' disabled'}>${n}</button>`).join('')}<span class="hint">best attempt counts</span></div>
-  <p style="margin:14px 0 4px">Notes for ${esc(T.short)}</p><textarea data-k="${T.id}.note" aria-label="Notes"${canWrite?'':' disabled'}>${esc(val(t,T.id+'.note')||'')}</textarea></div>
-  <p class="stat" id="lastby"></p></div>`;
- $('#sheet').innerHTML=h;tick();lastBy(t);drawMap()}
+  <div class="bars">${TASKS.map(X=>`<button class="bar${X.id===task?' on':''}" data-task="${X.id}" title="Jump to ${esc(X.short)}"><span>${esc(X.short)}</span><b>${tot.per[X.id]}</b> / ${X.max}<div class="meter"><i style="width:${100*tot.per[X.id]/X.max}%"></i></div></button>`).join('')}</div>
+  <p class="hint" style="margin:4px 0 0">All tasks are below. Tick anything in any order; the map follows the task you last touched.</p>`;
+ for(const T of TASKS){
+  h+=`<section class="task" id="sec-${T.id}" data-sec="${T.id}"><h3><span>${esc(T.name)}</span> <span class="secpts" data-secpts="${T.id}">${tot.per[T.id]} / ${T.max}</span></h3><p class="how">${esc(T.how)}</p>`;
+  T.items.forEach((it,i)=>{const p=itemPts(t,T,it),mx=itemMax(it);h+=`<div class="row" data-ti="${T.id}" data-ii="${i}"><div>${ctrl(t,T,it)}${it.hint?`<div class="hint ih">${esc(it.hint)}</div>`:''}</div><div class="pts${p?'':' zero'}">${it.type==='boxpos'||it.type==='choice'?'':p+' / '+mx}</div></div>`});
+  const tries=val(t,T.id+'.tries')||0;
+  h+=`<div class="tries"><span>Attempts</span>${[1,2,3].map(n=>`<button class="chip${tries>=n?' on':''}" data-k="${T.id}.tries" data-t="tries" data-n="${n}"${dis}>${n}</button>`).join('')}
+   <input class="note" data-k="${T.id}.note" aria-label="Notes for ${esc(T.short)}" placeholder="Notes" maxlength="1000" value="${esc(val(t,T.id+'.note')||'')}"${dis}></div></section>`}
+ h+=`<p class="stat" id="lastby"></p></div>`;
+ const y=scrollY;$('#sheet').innerHTML=h;scrollTo(0,y);tick();lastBy(t);drawMap()}
 
 async function lastBy(t){const el=$('#lastby');if(!el||!t.at)return;let who='';
  if(t.by&&user){try{const ps=await user.profiles([t.by]);who=ps?.[t.by]?.name||''}catch(e){}}
@@ -340,7 +346,8 @@ function renderAll(keepInputs){
 function updateLive(){const t=teams[sel];if(!t)return;const tot=totals(t);
  const big=document.querySelector('.big');if(big)big.innerHTML=`${tot.total}<small> / 100 + ${tot.bonus} bonus</small>`;
  document.querySelectorAll('.bar').forEach(b=>{const X=TASKS.find(x=>x.id===b.dataset.task);b.querySelector('b').textContent=tot.per[X.id];b.querySelector('i').style.width=100*tot.per[X.id]/X.max+'%'});
- const T=TASKS.find(x=>x.id===task);document.querySelectorAll('.task .row').forEach((row,i)=>{const it=T.items[i];if(!it)return;const p=itemPts(t,T,it);const el=row.querySelector('.pts');if(el&&it.type!=='boxpos'&&it.type!=='choice'){el.textContent=p+' / '+itemMax(it);el.classList.toggle('zero',!p)}});
+ document.querySelectorAll('[data-secpts]').forEach(e=>{const X=TASKS.find(x=>x.id===e.dataset.secpts);e.textContent=tot.per[X.id]+' / '+X.max});
+ document.querySelectorAll('.task .row').forEach(row=>{const T=TASKS.find(x=>x.id===row.dataset.ti),it=T.items[+row.dataset.ii];const el=row.querySelector('.pts');if(el&&it.type!=='boxpos'&&it.type!=='choice'){const p=itemPts(t,T,it);el.textContent=p+' / '+itemMax(it);el.classList.toggle('zero',!p)}});
  drawMap()}
 
 /* ---------- events ---------- */
@@ -349,7 +356,8 @@ $('#queue').addEventListener('click',e=>{const b=e.target.closest('.qitem');if(b
 $('#pick').addEventListener('change',e=>choose(e.target.value));
 const putv=(k,v)=>write(sel,{v:{[k]:v}});
 $('#sheet').addEventListener('click',e=>{
- const bar=e.target.closest('.bar');if(bar){task=bar.dataset.task;try{localStorage.setItem('fd.task',task)}catch(x){}renderSheet();return}
+ const bar=e.target.closest('.bar');if(bar){setTask(bar.dataset.task);document.getElementById('sec-'+task)?.scrollIntoView({behavior:'smooth',block:'start'});return}
+ const sec=e.target.closest('[data-sec]');if(sec&&sec.dataset.sec!==task)setTask(sec.dataset.sec);
  const st=e.target.closest('[data-st]');if(st){const s=st.dataset.st,t=teams[sel],p={status:s};if(s==='track'&&!(t.status==='track'&&t.started))p.started=Date.now();write(sel,p);return}
  const b=e.target.closest('[data-k]');if(!b||b.tagName==='INPUT'||b.tagName==='TEXTAREA')return;
  const k=b.dataset.k,ty=b.dataset.t,cur=val(teams[sel],k);
@@ -357,7 +365,10 @@ $('#sheet').addEventListener('click',e=>{
  if(ty==='count'){const n=+b.dataset.n;putv(k,cur===n?null:n)}
  if(ty==='choice'){const n=b.dataset.n;putv(k,cur===n?null:n)}
  if(ty==='tries'){const n=+b.dataset.n;putv(k,cur===n?n-1:n)}});
+function setTask(id){task=id;try{localStorage.setItem('fd.task',task)}catch(x){}document.querySelectorAll('.bar').forEach(b=>b.classList.toggle('on',b.dataset.task===task));drawMap()}
+$('#sheet').addEventListener('focusin',e=>{const sec=e.target.closest('[data-sec]');if(sec&&sec.dataset.sec!==task)setTask(sec.dataset.sec)});
 $('#sheet').addEventListener('input',e=>{const el=e.target;if(!el.dataset.k)return;
+ if(el.classList.contains('note')){putv(el.dataset.k,el.value.slice(0,1000));return}
  if(el.tagName==='TEXTAREA'){putv(el.dataset.k,el.value.slice(0,1000));return}
  const s=el.value.trim().replace(',','.');if(s===''){putv(el.dataset.k,null);return}const n=parseFloat(s);if(!isNaN(n))putv(el.dataset.k,n)});
 $('#sheet').addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!($('#sheet').contains(a)&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')))renderSheet()},0));
@@ -387,9 +398,9 @@ $('#restore').addEventListener('change',async e=>{const f=e.target.files[0];e.ta
 $('#copycsv').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv());$('#copycsv').textContent='Copied'}catch(e){$('#copycsv').textContent='Copy refused'}setTimeout(()=>$('#copycsv').textContent='Copy as CSV',2000)});
 
 function renderRubric(){
- const tiers=it=>it.type==='count'?Object.entries(it.map).sort((a,b)=>b[0]-a[0]).map(([n,p])=>`${n} of ${it.of} → ${p}`).join(' · '):it.tiers?it.tiers.map(([l,p])=>`≤ ${l} cm → ${p}`).join(' · '):'';
+ const tiers=it=>it.type==='count'?Object.entries(it.map).sort((a,b)=>b[0]-a[0]).map(([n,p])=>`${n} of ${it.of} = ${p}`).join(' · '):it.tiers?it.tiers.map(([l,p])=>`≤ ${l} cm = ${p}`).join(' · '):'';
  $('#rubric').innerHTML=TASKS.map(T=>`<h3 style="margin:22px 0 2px">${esc(T.name)} <span class="hint">(${T.id==='b'?'up to +'+T.max:T.max+' points'})</span></h3><p class="how" style="color:var(--mut);margin:0 0 6px">${esc(T.how)}</p>
- <div class="scroll"><table><thead><tr><th>Check</th><th class="n">Points</th></tr></thead><tbody>${T.items.filter(it=>it.type!=='boxpos'&&it.type!=='choice').map(it=>`<tr><td>${esc(it.label)}${tiers(it)?`<div class="hint">${esc(tiers(it))}</div>`:''}</td><td class="n"><b>${itemMax(it)}</b></td></tr>`).join('')}</tbody></table></div>`).join('')}
+ <div class="scroll"><table><thead><tr><th>Check</th><th class="n">Points</th></tr></thead><tbody>${T.items.filter(it=>it.type!=='boxpos'&&it.type!=='choice').map(it=>`<tr><td>${esc(it.label)}${it.hint?`<div class="hint">${esc(it.hint)}</div>`:''}${it.tiers?`<div class="hint">${esc(tiers(it))}</div>`:''}</td><td class="n"><b>${itemMax(it)}</b></td></tr>`).join('')}</tbody></table></div>`).join('')}
 renderRubric();
 /* ---------- start ---------- */
 route();renderAll();

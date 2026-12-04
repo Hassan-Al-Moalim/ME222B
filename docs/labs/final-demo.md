@@ -60,16 +60,14 @@ the main street ends at **5**.
 
 ## Task 1 · Drift (20 points)
 
-Drive from checkpoint 1 to checkpoint 5 in a straight line, hands-off, and
-stop by yourself. Start on the centre line, pointing along it.
+The car starts at checkpoint 1 on the dashed centre line, pointing along it.
+You start it, then nobody touches it until it stops.
 
-| Check | Points |
+| What the evaluator checks | Points |
 | --- | --- |
-| All four encoder counts are shown live (Serial Monitor or dashboard) | 4 |
-| The car drives from 1 to 5 hands-off and stops by itself | 4 |
-| Sideways distance from the centre line at the 450 cm mark: ≤ 10 cm | 12 |
-| … ≤ 20 cm | 8 |
-| … ≤ 35 cm | 4 |
+| You show all four wheel encoder counts changing live, on the Serial Monitor or the dashboard. All four numbers must change while the wheels turn. | 4 |
+| The car drives to checkpoint 5 and stops on its own. No touching and no steering from a controller. | 4 |
+| How far the car is from the centre line when it passes the 450 cm mark: ≤ 10 cm = 12, ≤ 20 cm = 8, ≤ 35 cm = 4 | 12 |
 
 !!! question "Why four encoders?"
     Every motor, gearbox and wheel is a little different, and on a
@@ -82,71 +80,61 @@ stop by yourself. Start on the centre line, pointing along it.
 
 ## Task 2 · Distance (20 points)
 
-The evaluator picks a distance between **150 and 400 cm** on the day. Put
-the front of the car on the **0** line, give the car that distance without
-uploading new code, and let it drive and stop. The evaluator reads where the
-front of the car stops on the ruler.
+The evaluator says a distance between **150 and 400 cm**. The front of the
+car starts on the **0** line. The car drives that far and stops.
 
-| Check | Points |
+| What the evaluator checks | Points |
 | --- | --- |
-| The distance is given without uploading (Serial command, buttons or ThingsBoard) | 4 |
-| Stop error ≤ 5 cm | 16 |
-| … ≤ 10 cm | 12 |
-| … ≤ 20 cm | 8 |
-| … ≤ 40 cm | 4 |
+| You give the car the distance without uploading new code: typed in the Serial Monitor, set with buttons, or sent from ThingsBoard. | 4 |
+| How far from the target the front of the car stopped: ≤ 5 cm = 16, ≤ 10 cm = 12, ≤ 20 cm = 8, ≤ 40 cm = 4 | 16 |
 
 ## Task 3 · Obstacle avoidance (20 points)
 
-Drive from checkpoint 1 toward checkpoint 5. The evaluator puts a matte,
-light-coloured box, at least 20 cm wide and taller than the lidar, on the
-main street between the **250 and 400 cm** marks. The car must get past it
-without touching it and carry on to the 450 cm mark. Any sensor is fine.
+The car drives from checkpoint 1 toward checkpoint 5. The evaluator puts a
+matte, light-coloured box (at least 20 cm wide, taller than the lidar) on the
+road somewhere between the **250 and 400 cm** marks. Any sensor is fine.
 
-| Check | Points |
+| What the evaluator checks | Points |
 | --- | --- |
-| Run 1, box sticking out to one side: gets past, no contact | 7 |
-| Run 2, box sticking out to the other side: gets past, no contact | 7 |
-| Stays on the road and reaches the 450 cm mark | 3 |
-| Boxes across the whole road: the car stops before them, no contact | 3 |
+| Run 1: box on one half of the road. The car goes around it without touching it. | 7 |
+| Run 2: box on the other half. The car goes around it without touching it. | 7 |
+| In both runs the car stays on the road and reaches the 450 cm mark. | 3 |
+| Run 3: boxes block the whole road. The car stops before them without touching. | 3 |
 
 ## Task 4 · IMU + CNN (20 points)
 
-Show the Lab 8 classifier running on the car, with a model trained on **your
-own recordings**. You drive the car with its controller; the evaluator
-watches the phone page (or the Serial Monitor) and the counters.
+You drive the car by hand with its controller. The Lab 8 CNN on the car must
+name each move. The evaluator watches the event counters on the phone page
+or the Serial Monitor.
 
-| Check | Points |
+| What the evaluator checks | Points |
 | --- | --- |
-| The model was trained on your own data: show the training summary (test-session accuracy and confusion matrix) | 4 |
-| 5 hard brakes: 4 or 5 counted as *brake* | 6 |
-| … 3 counted | 3 |
-| 5 hard accelerations: 4 or 5 counted as *accel* | 6 |
-| … 3 counted | 3 |
-| 30 seconds of normal driving: at most 1 false event | 4 |
+| You show your training results (test accuracy and confusion matrix), so the model on the car is clearly trained on your own recordings. | 4 |
+| You brake hard 5 times. The car labels 4 or 5 of them *brake* = 6, 3 of them = 3. | 6 |
+| You accelerate hard 5 times. The car labels 4 or 5 of them *accel* = 6, 3 of them = 3. | 6 |
+| 30 seconds of normal driving: at most 1 wrong event (a brake, accel or turn that did not happen). | 4 |
 
 ## Task 5 · Cloud (20 points)
 
-Everything here goes through **ThingsBoard**, as in Labs 6 to 8.
+Everything here goes through your **ThingsBoard** dashboard, as in Labs 6
+to 8. The evaluator ticks each one whenever they see it, during any task.
 
-| Check | Points |
+| What the evaluator checks | Points |
 | --- | --- |
-| Live telemetry on your dashboard during a run: at least three values (for example state, distance, heading or obstacle distance) | 6 |
-| A run is started from a dashboard button | 5 |
-| A setting or target is changed from the dashboard (for example the distance in Task 2) and the car uses it | 5 |
-| STOP on the dashboard stops the car within about 1 second | 4 |
-
-You may combine this with the other tasks: for example, start Task 2 from
-the dashboard with the distance typed there.
+| The dashboard shows live values from the car while it drives: at least 3 values updating, for example distance, speed, heading or obstacle distance. | 6 |
+| Pressing a button on the dashboard starts the car. | 5 |
+| A value changed on the dashboard changes what the car does, for example the target distance for Task 2, or the speed. | 5 |
+| Pressing STOP on the dashboard stops the car within about 1 second. | 4 |
 
 ## Bonus tasks (up to +15)
 
 Optional. Each is worth 5 points, on top of the 100.
 
-| Bonus | What the car does | Points |
+| Bonus | What the evaluator checks | Points |
 | --- | --- | --- |
-| B1 · Sharp turn | The CNN counts 4 of 5 sharp turns as *turn* | 5 |
-| B2 · Checkpoint mission | The evaluator picks checkpoint 2 or 3 on your dashboard. The car drives from 1, turns into that side road and stops within 20 cm of the checkpoint | 5 |
-| B3 · Curved road | The car drives from 1 to checkpoint 4 along the curved road without leaving it | 5 |
+| B1 · Sharp turns | You make 5 sharp turns. The car labels 4 or 5 of them *turn*. | 5 |
+| B2 · Checkpoint mission | The evaluator picks checkpoint 2 or 3 on your dashboard. The car drives from 1 into that side road and stops within 20 cm of the checkpoint. | 5 |
+| B3 · Curved road | The car drives from checkpoint 1 to checkpoint 4 along the curved road, staying on it. | 5 |
 
 ## Checklist before your slot
 
