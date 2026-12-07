@@ -163,34 +163,34 @@ table.grading th{width:10em;color:var(--ink);font-size:15px;vertical-align:top}
 <script>
 {
 const TASKS=[
- {id:'t1',short:'Drift',name:'Task 1 · Drift',max:20,how:'The car starts at checkpoint 1 on the dashed centre line, pointing along it. The team starts it, then nobody touches it until it stops.',items:[
-  {id:'enc',type:'check',pts:4,label:'Shows all four wheel encoder counts changing live',hint:'On the Serial Monitor or the dashboard, while the wheels turn. All four numbers must change.'},
-  {id:'run',type:'check',pts:4,label:'Drives to checkpoint 5 and stops on its own',hint:'No touching and no steering from a controller. It must stop by itself before the end of the road.'},
+ {id:'t1',short:'Straight',name:'Task 2 · Drive straight',max:20,how:'The car starts at checkpoint 1 on the dashed centre line, pointing along it. The team starts it, then nobody touches or steers it until it stops at checkpoint 5.',items:[
+  {id:'enc',type:'check',pts:4,label:'Encoder counts change live while the wheels turn',hint:'On the Serial Monitor or the dashboard.'},
+  {id:'run',type:'check',pts:4,label:'The car reaches checkpoint 5 and stops by itself before the road ends',hint:'No touching and no steering from a controller. It must stop by itself before the end of the road.'},
   {id:'off',type:'measure',unit:'cm',label:'How far the car is from the centre line at the 450 cm mark',hint:'Measure from the dashed line to the middle of the car as it passes 450 cm, and type it in.',tiers:[[10,12],[20,8],[35,4]]}]},
- {id:'t2',short:'Distance',name:'Task 2 · Distance',max:20,how:'You say a distance between 150 and 400 cm. The front of the car starts on the 0 line. The car drives that far and stops.',items:[
+ {id:'t2',short:'Distance',name:'Task 3 · Drive a given distance',max:20,how:'You say a distance between 150 and 400 cm. The front of the car starts on the 0 line. The car drives that far and stops.',items:[
   {id:'cmd',type:'check',pts:4,label:'The team gives the car the distance without uploading new code',hint:'Typed in the Serial Monitor, set with buttons, or sent from ThingsBoard.'},
   {id:'err',type:'distance',label:'How far from the target the car stopped',hint:'Type the distance you asked for and the ruler mark at the front of the car when it stopped.',tiers:[[5,16],[10,12],[20,8],[40,4]]}]},
- {id:'t3',short:'Obstacle',name:'Task 3 · Obstacle avoidance',max:20,how:'The car drives from checkpoint 1 toward 5. You put a box on the road somewhere between the 250 and 400 cm marks.',items:[
+ {id:'t3',short:'Obstacle',name:'Task 4 · Avoid obstacles',max:20,how:'The car starts at checkpoint 1 and drives toward checkpoint 5. You put boxes on the road between the 250 and 400 cm marks.',items:[
   {id:'box',type:'boxpos',label:'Where you put the box (only for the map)'},
   {id:'r1',type:'check',pts:7,label:'Run 1: box on one half of the road. The car goes around it without touching it'},
   {id:'r2',type:'check',pts:7,label:'Run 2: box on the other half. The car goes around it without touching it'},
   {id:'road',type:'check',pts:3,label:'In both runs the car stays on the road and reaches the 450 cm mark'},
   {id:'dead',type:'check',pts:3,label:'Run 3: boxes block the whole road. The car stops before them without touching'}]},
- {id:'t4',short:'IMU + CNN',name:'Task 4 · IMU + CNN',max:20,how:'The team drives the car by hand with its controller. The CNN on the car must name each move. Watch the event counters on the phone page or the Serial Monitor.',items:[
-  {id:'own',type:'check',pts:4,label:'Shows their training results: test accuracy and confusion matrix',hint:'This shows the model on the car was trained on their own recordings.'},
-  {id:'brk',type:'count',of:5,label:'The team brakes hard 5 times. How many did the car label "brake"?',map:{5:6,4:6,3:3}},
-  {id:'acc',type:'count',of:5,label:'The team accelerates hard 5 times. How many did the car label "accel"?',map:{5:6,4:6,3:3}},
-  {id:'calm',type:'check',pts:4,label:'30 seconds of normal driving: at most 1 wrong event',hint:'A wrong event is a brake, accel or turn the car reports that did not happen.'}]},
- {id:'t5',short:'Cloud',name:'Task 5 · Cloud (ThingsBoard)',max:20,how:'Everything through the team\'s ThingsBoard dashboard. Tick each one whenever you see it, during any task.',items:[
-  {id:'tel',type:'check',pts:6,label:'The dashboard shows live values from the car while it drives',hint:'At least 3 values updating, for example distance, speed, heading or obstacle distance.'},
-  {id:'start',type:'check',pts:5,label:'Pressing a button on the dashboard starts the car'},
-  {id:'set',type:'check',pts:5,label:'A value changed on the dashboard changes what the car does',hint:'For example the target distance for Task 2, or the speed.'},
-  {id:'stop',type:'check',pts:4,label:'Pressing STOP on the dashboard stops the car within about 1 second'}]},
+ {id:'t4',short:'IMU + CNN',name:'Task 5 · Recognize driving moves (IMU + CNN)',max:20,how:'The team drives the car by hand with its controller. The CNN on the car must name each move. Watch the event counters on the phone page or the Serial Monitor.',items:[
+  {id:'own',type:'check',pts:6,label:'Shows the test accuracy and confusion matrix for a model trained on their own recordings',hint:'This shows the model on the car was trained on their own recordings.'},
+  {id:'brk',type:'count',of:5,label:'The team brakes hard 5 times. How many did the car label "brake"?',map:{5:7,4:7,3:5}},
+  {id:'acc',type:'count',of:5,label:'The team accelerates hard 5 times. How many did the car label "accel"?',map:{5:7,4:7,3:5}}]},
+ {id:'t5',short:'Cloud',name:'Task 1 · Connect to the cloud (ThingsBoard)',max:20,how:'The car is connected to ThingsBoard. Tick each one whenever you see it, during any task.',items:[
+  {id:'wifi',type:'check',pts:5,label:'1a: The car connects to Wi-Fi',hint:'Shown on the Serial Monitor.'},
+  {id:'active',type:'check',pts:5,label:'1b: The car appears as Active on ThingsBoard'},
+  {id:'val',type:'check',pts:5,label:'1c: One value from the car shows on the dashboard'},
+  {id:'btn',type:'check',pts:5,label:'1d: One dashboard button makes the car react',hint:'For example a button that stops the car.'}]},
  {id:'b',short:'Bonus',name:'Bonus tasks',max:15,how:'Optional. 5 points each, up to 15.',items:[
   {id:'turn',type:'count',of:5,label:'B1 · The team makes 5 sharp turns. How many did the car label "turn"?',map:{5:5,4:5}},
-  {id:'cp',type:'choice',label:'B2 · Checkpoint you pick on their dashboard',opts:['2','3']},
-  {id:'mis',type:'check',pts:5,label:'B2 · The car drives from 1 into that side road and stops within 20 cm of the checkpoint'},
+  {id:'cp',type:'choice',label:'B2 · Checkpoint of the marked side road (only for the map)',opts:['2','3']},
+  {id:'mis',type:'check',pts:5,label:'B2 · The car drives from checkpoint 1 into the marked side road and stops within 20 cm of its checkpoint'},
   {id:'curve',type:'check',pts:5,label:'B3 · The car drives from checkpoint 1 to checkpoint 4 along the curved road, staying on it'}]}];
+{const O=['t5','t1','t2','t3','t4','b'];TASKS.sort((a,b)=>O.indexOf(a.id)-O.indexOf(b.id))}
 const fmt=n=>String(Math.round(n*10)/10);
 const KIND={check:'Your call',measure:'Scale',distance:'Scale',count:'By count'};
 function rule(it){
@@ -206,13 +206,13 @@ const GRADING=[
  ['By count','The team repeats the move 5 times. The points fill in from how many the car labelled correctly, as a guide. You can type different points.'],
  
  
- ['Task 5 (Cloud)','Tick each check whenever you see it, during any task.'],
+ ['Task 1 (Cloud)','Tick each check whenever you see it, during any task.'],
  ['Total','Tasks 1–5 out of 100, plus bonus up to 15. Bonus never takes points away.']];
 const STATUS=[['waiting','Waiting'],['track','On track'],['done','Done']];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let teams={},sel=null,task='t1',canWrite=true,store=null,me=null,user=null,names={};
-try{sel=localStorage.getItem('fd.sel');task=localStorage.getItem('fd.task')||'t1'}catch(e){}
+let teams={},sel=null,task='t5',canWrite=true,store=null,me=null,user=null,names={};
+try{sel=localStorage.getItem('fd.sel');task=localStorage.getItem('fd.task')||'t5'}catch(e){}
 
 /* ---------- scoring ---------- */
 const val=(t,k)=>{const v=t?.v?.[k];return v===undefined?null:v};
@@ -340,7 +340,7 @@ function drawMap(){
   r+=`<rect x="0" y="${Y(400)}" width="100" height="150" fill="${am}" opacity=".16"/><rect x="${x}" y="${Y(at+15)}" width="30" height="30" rx="3" fill="#efe9dc" stroke="#222" stroke-width="2"/>`;
   lg='Shaded: where the box may go (250–400 cm). Set its mark and side above to show it here.'}
  if(T.id==='t4'){lg='No set route: the team drives the car anywhere on the arena.'}
- if(T.id==='t5'){r+=line([[50,16],[50,472]],'#3fb3b2');lg='Any run, started and stopped from the ThingsBoard dashboard.'}
+ if(T.id==='t5'){r+=line([[50,16],[50,472]],'#3fb3b2');lg='No set route: Wi-Fi on the Serial Monitor, the car Active on ThingsBoard, one value on the dashboard and one button the car reacts to.'}
  if(T.id==='b'){const c=val(t,'b.cp');r+=line([[50,16],[50,175],c==='3'?[-90,175]:[200,175]],c?am:'#8a9096');r+=line([[50,16],[50,214],[95,300],[150,380],[205,413]],'#3fb3b2');
   lg='Amber: B2 to the checkpoint picked ('+(c||'2 or 3')+'). Teal: B3 along the curved road to 4.'}
  for(const[n,x,y]of cp)r+=`<circle cx="${x}" cy="${Y(y)}" r="15" fill="#fff" stroke="#1f7f80" stroke-width="4"/><text x="${x}" y="${Y(y)+6}" text-anchor="middle" font-size="17" font-weight="800" fill="#1c2329">${n}</text>`;

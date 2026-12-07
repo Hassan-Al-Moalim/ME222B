@@ -20,12 +20,12 @@ We check what your car does, then ask you how it does it.
 
 | Task | What the car shows | Points |
 | --- | --- | --- |
-| 1 · Drift | Drives straight using all four encoders | 20 |
-| 2 · Distance | Stops at a distance chosen on the day | 20 |
-| 3 · Obstacle avoidance | Gets past a box without touching it | 20 |
-| 4 · IMU + CNN | Recognizes hard braking and hard acceleration | 20 |
-| 5 · Cloud | Sends telemetry to ThingsBoard and takes commands from it | 20 |
-| Bonus | Sharp turn recognition, a checkpoint mission, the curved road | up to +15 |
+| 1 · Connect to the cloud | Connects to Wi-Fi and ThingsBoard, shows a value, reacts to a button | 20 |
+| 2 · Drive straight | Drives from checkpoint 1 to 5 on its own and stays near the centre line | 20 |
+| 3 · Drive a given distance | Stops at a distance chosen on the day | 20 |
+| 4 · Avoid obstacles | Gets past boxes without touching them, stops when the road is blocked | 20 |
+| 5 · IMU + CNN | Recognizes hard braking and hard acceleration | 20 |
+| Bonus | Sharp turn recognition, the side road, the curved road | up to +15 |
 
 ## The arena
 
@@ -46,7 +46,7 @@ the main street ends at **5**.
 ## Rules
 
 - **Hands off.** Once the car starts, nobody touches it or its controller
-  (Task 4 is the exception: you drive it).
+  (Task 5 is the exception: you drive it).
 - **Start from a button or a command:** the BOOT button, the Serial Monitor
   or ThingsBoard. No uploading new code while the car is driving.
 - **Stay on the road.** A wheel on the edge line is fine.
@@ -57,81 +57,74 @@ the main street ends at **5**.
 
 ## How we grade
 
-Each check has a maximum. We give anywhere from 0 up to that maximum,
-depending on how well the car does it. For the distance and count checks,
-the table shows a guide to what earns what.
+There is no all-or-nothing grading. Each check has a maximum, and we give
+anywhere from 0 up to that maximum, depending on how well the car does it and
+the effort your team put in. For the distance and count checks, the table
+shows a guide to what earns what, and we can adjust it for effort. Whenever
+we give less than the maximum, we write down why.
 
-- **Task 5** checks can be shown during any task, in any order.
+- **Task 1** checks can be shown during any task, in any order.
 - **Total:** Tasks 1–5 out of 100, plus up to 15 bonus points. Bonus never
   takes points away.
 
-## Task 1 · Drift (20 points)
+## Task 1 · Connect to the cloud (20 points)
 
-The car starts at checkpoint 1 on the dashed centre line, pointing along it.
-You start it, then nobody touches it until it stops.
-
-| What we check | Guide | Points |
-| --- | --- | --: |
-| You show all four wheel encoder counts changing live, on the Serial Monitor or the dashboard. All four numbers must change while the wheels turn. | Our judgement | 4 |
-| The car drives to checkpoint 5 and stops on its own. No touching and no steering from a controller. | Our judgement | 4 |
-| How far the car is from the centre line when it passes the 450 cm mark | ≤ 10 cm → 12, ≤ 20 cm → 8, ≤ 35 cm → 4, more → 0 | 12 |
-
-!!! question "Why four encoders?"
-    Every motor, gearbox and wheel is a little different, and on a
-    skid-steer car each wheel can slip on its own. With an encoder on every
-    wheel you can average the two wheels on each side for speed and
-    distance, match the left side to the right side so the car goes
-    straight, and spot a slipping wheel when the front and rear on one side
-    disagree. One encoder per side cannot tell you which wheel slipped. The
-    gyro from Lab 4 checks the heading on top of that.
-
-## Task 2 · Distance (20 points)
-
-We give you a distance between **150 and 400 cm**. The front of the
-car starts on the **0** line. The car drives that far and stops.
+The car is connected to the cloud (**ThingsBoard**), as in Labs 6 to 8. We
+tick each one as soon as we see it, during any task.
 
 | What we check | Guide | Points |
 | --- | --- | --: |
-| You give the car the distance without uploading new code: typed in the Serial Monitor, set with buttons, or sent from ThingsBoard. | Our judgement | 4 |
-| How far from the target the front of the car stopped | ≤ 5 cm → 16, ≤ 10 cm → 12, ≤ 20 cm → 8, ≤ 40 cm → 4, more → 0 | 16 |
+| 1a: The car connects to Wi-Fi (shown on the Serial Monitor). | Our judgement | 5 |
+| 1b: The car appears as **Active** on ThingsBoard. | Our judgement | 5 |
+| 1c: One value from the car shows on the dashboard. | Our judgement | 5 |
+| 1d: One dashboard button makes the car react, for example a button that stops the car. | Our judgement | 5 |
 
-## Task 3 · Obstacle avoidance (20 points)
+## Task 2 · Drive straight (20 points)
 
-The car drives from checkpoint 1 toward checkpoint 5. We put a
-matte, light-coloured box (at least 20 cm wide, taller than the lidar) on the
-road somewhere between the **250 and 400 cm** marks. Any sensor is fine.
+Place the car at checkpoint 1, on the dashed centre line and pointing along
+it. Start the car. Without being touched or steered, it drives to
+checkpoint 5 and stops on its own.
 
 | What we check | Guide | Points |
 | --- | --- | --: |
-| Run 1: box on one half of the road. The car goes around it without touching it. | Our judgement | 7 |
-| Run 2: box on the other half. The car goes around it without touching it. | Our judgement | 7 |
-| In both runs the car stays on the road and reaches the 450 cm mark. | Our judgement | 3 |
+| Encoder counts change live while the wheels turn (Serial Monitor or dashboard). | Our judgement | 4 |
+| The car reaches checkpoint 5 and stops by itself before the road ends. | Our judgement | 4 |
+| Drift from the centre line to the middle of the car at the 450 cm mark | ≤ 10 cm → 12, ≤ 20 cm → 8, ≤ 35 cm → 4, more or not measured → 0 | 12 |
+
+## Task 3 · Drive a given distance (20 points)
+
+Place the front of the car on the **0** line. We choose a distance from
+**150 to 400 cm**. The car drives that distance and stops.
+
+| What we check | Guide | Points |
+| --- | --- | --: |
+| You enter the distance without uploading new code: Serial Monitor, buttons or ThingsBoard. | Our judgement | 4 |
+| Error between the target and the front of the car | ≤ 5 cm → 16, ≤ 10 cm → 12, ≤ 20 cm → 8, ≤ 40 cm → 4, more or not measured → 0 | 16 |
+
+## Task 4 · Avoid obstacles (20 points)
+
+The car starts at checkpoint 1 and drives toward checkpoint 5. We place
+boxes between the **250 and 400 cm** marks. Obstacles are static and each
+car runs on its own. Any sensor is fine.
+
+| What we check | Guide | Points |
+| --- | --- | --: |
+| Run 1: a box blocks one half of the road. The car goes around it without touching it. | Our judgement | 7 |
+| Run 2: a box blocks the other half. The car goes around it without touching it. | Our judgement | 7 |
+| Runs 1 and 2: the car stays on the road and reaches the 450 cm mark in both. | Our judgement | 3 |
 | Run 3: boxes block the whole road. The car stops before them without touching. | Our judgement | 3 |
 
-## Task 4 · IMU + CNN (20 points)
+## Task 5 · Recognize driving moves with IMU and CNN (20 points)
 
-You drive the car by hand with its controller. The Lab 8 CNN on the car must
-name each move. We watch the event counters on the phone page
-or the Serial Monitor.
-
-| What we check | Guide | Points |
-| --- | --- | --: |
-| You show your training results (test accuracy and confusion matrix), so the model on the car is clearly trained on your own recordings. | Our judgement | 4 |
-| You brake hard 5 times. | 4 or 5 labelled *brake* → 6, 3 → 3, 0 to 2 → 0 | 6 |
-| You accelerate hard 5 times. | 4 or 5 labelled *accel* → 6, 3 → 3, 0 to 2 → 0 | 6 |
-| 30 seconds of normal driving: at most 1 wrong event (a brake, accel or turn that did not happen). | Our judgement | 4 |
-
-## Task 5 · Cloud (20 points)
-
-Everything here goes through your **ThingsBoard** dashboard, as in Labs 6
-to 8. We tick each one as soon as we see it, during any task.
+You drive the car by hand using its controller. The CNN running on the car
+names each move. We read the results from the event counters (phone page or
+Serial Monitor).
 
 | What we check | Guide | Points |
 | --- | --- | --: |
-| The dashboard shows live values from the car while it drives: at least 3 values updating, for example distance, speed, heading or obstacle distance. | Our judgement | 6 |
-| Pressing a button on the dashboard starts the car. | Our judgement | 5 |
-| A value changed on the dashboard changes what the car does, for example the target distance for Task 2, or the speed. | Our judgement | 5 |
-| Pressing STOP on the dashboard stops the car within about 1 second. | Our judgement | 4 |
+| You show the test accuracy and confusion matrix for a model trained on your own recordings. | Our judgement | 6 |
+| You brake hard 5 times. | 4 or 5 labelled correctly → 7, 3 → 5, 0 to 2 → 0 | 7 |
+| You accelerate hard 5 times. | 4 or 5 labelled correctly → 7, 3 → 5, 0 to 2 → 0 | 7 |
 
 ## Bonus tasks (up to +15)
 
@@ -139,16 +132,16 @@ Optional. Each is worth 5 points, on top of the 100.
 
 | Bonus | What we check | Guide | Points |
 | --- | --- | --- | --: |
-| B1 · Sharp turns | You make 5 sharp turns. | 4 or 5 labelled *turn* → 5, 0 to 3 → 0 | 5 |
-| B2 · Checkpoint mission | We pick checkpoint 2 or 3 on your dashboard. The car drives from 1 into that side road and stops within 20 cm of the checkpoint. | Our judgement | 5 |
+| B1 · Sharp turns | You make 5 sharp turns. At least 4 must be labelled *turn*. | 4 or 5 → 5, 0 to 3 → 0 | 5 |
+| B2 · Side road | The car drives from checkpoint 1 into the marked side road and stops within 20 cm of its checkpoint. | Our judgement | 5 |
 | B3 · Curved road | The car drives from checkpoint 1 to checkpoint 4 along the curved road, staying on it. | Our judgement | 5 |
 
 ## Checklist before your slot
 
 - [ ] Battery charged, spare battery if you have one
 - [ ] Final code uploaded to every ESP32 on the car
-- [ ] Serial Monitor or dashboard shows all four encoders
+- [ ] Serial Monitor or dashboard shows the encoder counts
 - [ ] Your own `car_model.h` on the CNN board, and the training summary on
       your laptop
-- [ ] ThingsBoard dashboard open, with telemetry cards and START / STOP
+- [ ] ThingsBoard dashboard open, with at least one value and one button the car reacts to
 - [ ] Every team member can explain each task
