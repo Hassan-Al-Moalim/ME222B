@@ -4,8 +4,8 @@ title: Book a slot
 
 # Book a slot
 
-These are the times when the TA or the professor are available. Choose your
-group and book **one** free slot. To change your booking, ask the TA.
+The TA and the professor list the times they are available in a shared
+sheet. Pick **one** free row and type your group name in it. Don't change a row
+another group has taken; to swap, ask the TA.
 
-<div id="booking" markdown="0">Loading the slots…</div>
-<script type="module" src="../javascripts/booking.js"></script>
+[Open the booking sheet](https://docs.google.com/spreadsheets/d/1gA-CJHTsvTu4bkWVv66DqV1qEZJjsl-SBRtRWc9NpQY/edit){ .md-button .md-button--primary target="_blank" rel="noopener" }
