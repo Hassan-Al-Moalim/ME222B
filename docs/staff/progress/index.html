@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ME 222 · Lab progress (staff)</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{color-scheme:light;--ink:#1c2329;--mut:#5d6873;--line:#dcdcd5;--bg:#f4f3ef;--card:#fff;--done:#1f7f50;--part:#b26a00;--no:#b3261e;--teal:#1f7f80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+header{background:#2c3238;color:#fff;padding:16px 24px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:2}
+h1{margin:0;font-size:22px}
+.btn{border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;background:var(--teal);color:#fff}
+.btn.ghost{background:#ffffff22}
+main{display:grid;grid-template-columns:250px 1fr;gap:18px;padding:18px 24px;max-width:1200px;margin:0 auto;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+aside.card{position:sticky;top:84px}
+.team{display:block;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:8px;padding:10px;cursor:pointer;font:inherit}
+.team:hover{background:#f1f1ec}.team.on{border-color:var(--teal);background:#eef7f6}
+.team b{display:block}.team small{color:var(--mut)}
+h2{margin:0 0 4px;font-size:22px}.members{color:var(--mut);margin:0 0 6px}
+.lab{border-top:3px solid var(--ink);margin-top:18px;padding-top:10px}
+.lab h3{margin:0;font-size:17px;display:flex;justify-content:space-between;gap:10px}
+.lab h3 small{font-weight:600;color:var(--mut)}
+.task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.seg{display:flex;gap:4px}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer;min-width:78px}
+.seg button.on.done{background:var(--done);border-color:var(--done);color:#fff}
+.seg button.on.part{background:var(--part);border-color:var(--part);color:#fff}
+.seg button.on.no{background:var(--no);border-color:var(--no);color:#fff}
+.quick{display:flex;gap:6px;margin:6px 0 2px}
+.quick button{border:1px dashed var(--line);background:none;border-radius:8px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;color:var(--mut)}
+.lab input{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;margin-top:6px}
+textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+.hint{color:var(--mut);font-size:13px}
+/* report */
+#report{display:none;background:#fff;max-width:1100px;margin:0 auto;padding:28px 32px}
+#report h1{font-size:22px}
+#report table{width:100%;border-collapse:collapse;margin-top:14px;font-size:12.5px}
+#report th,#report td{border:1px solid #c9ccd0;padding:6px 7px;vertical-align:top;text-align:left}
+#report th{background:#eef0f2}
+#report td.c{text-align:center;font-weight:700;white-space:nowrap}
+.s-done{color:var(--done)}.s-part{color:var(--part)}.s-no{color:var(--no)}.s-none{color:#9aa}
+.key{margin-top:8px;font-size:11.5px;color:var(--mut)}
+.grp{margin-top:18px;break-inside:avoid}.grp h3{font-size:15px;margin:0 0 4px;border-bottom:1px solid #c9ccd0;padding-bottom:3px}
+.grp ul{margin:2px 0 6px;padding-left:18px;font-size:13px}.grp p{margin:2px 0;font-size:13px}
+body.rep main{display:none}body.rep #report{display:block}
+@media print{@page{size:A4 landscape;margin:12mm}body{background:#fff}header,main{display:none!important}#report{display:block!important;padding:0;max-width:none}}
+.gate{max-width:560px;margin:60px auto;text-align:center}.gate .card{padding:28px}
+.demo{background:#f0a23a22;border-left:4px solid #f0a23a;padding:8px 12px;border-radius:6px;margin:0 0 10px;font-size:14px}
+#sync{font-size:13px;opacity:.85}
+.members-in{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;margin:2px 0 8px}
+</style>
+</head>
+<body>
+<header>
+ <h1>ME 222 · Lab progress <span style="font-weight:400;font-size:15px">(staff only)</span></h1>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+  <span id="sync"></span>
+  <label class="btn ghost" style="cursor:pointer">Import file<input type="file" id="import" accept=".json,application/json" hidden></label>
+  <button class="btn ghost" id="toggle">Show report</button>
+  <button class="btn" id="pdf">Save as PDF</button>
+  <button class="btn ghost" id="out">Sign out</button>
+ </div>
+</header>
+<div id="gate" class="gate"><div class="card">Loading…</div></div>
+<main hidden>
+ <aside class="card"><div id="teams"></div><p class="hint">Click a group, then mark each task. Changes save for you and the professor.</p></aside>
+ <section class="card" id="sheet"></section>
+</main>
+<div id="report"></div>
+<script type="module">
+import { connect, GROUPS } from '../../javascripts/fb.js';
+const LABS=[
+ ['Lab 1','Motors and PWM',['Four motors turn in the right direction (Checkpoint 1)','Car drives forward, back and turns (Task 2)','Pin connection table','5-run drift table','Problem statement']],
+ ['Lab 2','Encoders',['Each encoder reads its own motor (Part 1)','PWM sweep and dead zone (Part 2, Checkpoint 2)','BLE serial link (Part 3, Checkpoint 3)','Wireless ground test (Part 4, Checkpoint 4)','Report: PWM–speed curves and characterization table']],
+ ['Lab 3','Motors and IMU',['IMU verified (Task 1)','Code uploaded and connected over BLE (Task 2)','Phone buttons and baseline run (Task 3)','Homework: C command with gyro correction']],
+ ['Lab 4','Car calibration',['Encoders checked and calibrated (Task 1)','Gyro calibrated and correction checked (Task 2)','F vs C straight-driving table (Task 3)']],
+ ['Lab 5','Obstacle avoidance',['Detects the obstacle (Part A)','Confirms the obstacle (Part B)','Scans left and right (Part C)','Test 1: single obstacle avoided','Test 2: offset obstacle, right side chosen','Parameters and results tables']],
+ ['Lab 6','ThingsBoard + avoidance',['Telemetry reaches ThingsBoard (Part C, Checkpoint 1)','Dashboard built (Part D)','Mission sent from the dashboard (Part E)','Autonomous control state machine (Part F)','3 m challenge started from the dashboard (Part G)']],
+ ['Lab 7','Driving with LiDAR',['Lidar wired (Step 1)','Lidar checked (Step 2)','Pointed forward and lanes checked (Step 3)','Drives past an obstacle with the lidar (Step 4)','Run started from ThingsBoard (Step 5)','Tables completed']],
+ ['Lab 8','Smart car CNN',['Software installed, IMU wired, logger working (Steps 1–3)','Labelled data recorded (Step 4)','Model trained, training summary (Step 5)','Model running on the car (Step 6)','Test table completed']]];
+const IDS=['g1','g2','g3','g4','g5'];
+const ST={done:['Done','✓','s-done'],part:['Partly','◐','s-part'],no:['Not done','✗','s-no']};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let store,data={},sel=+(localStorage.getItem('me222.progress.sel')||0),started=false;
+const pend={},tmr={};
+const T=i=>{const d=data[IDS[i]]=data[IDS[i]]||{};d.tasks=d.tasks||{};d.notes=d.notes||{};d.team=d.team||'';d.members=d.members||'';return d};
+const sync=s=>$('sync').textContent=s;
+function save(i){const id=IDS[i];pend[id]=true;sync('Saving…');clearTimeout(tmr[id]);tmr[id]=setTimeout(async()=>{try{await store.saveProgress(id,JSON.parse(JSON.stringify(T(i))));sync(store.demo?'Saved in this browser (demo)':'Saved')}catch(e){sync('Not saved: '+(e.code||e.message))}delete pend[id]},500)}
+const labCount=(i,j)=>{const t=T(i).tasks,n=LABS[j][2].length;let d=0,p=0,x=0;for(let k=0;k<n;k++){const s=t[j+'.'+k];if(s==='done')d++;else if(s==='part')p++;else if(s==='no')x++}return{d,p,x,n,u:n-d-p-x}};
+const allCount=i=>{let d=0,n=0,lab=0;LABS.forEach((_,j)=>{const c=labCount(i,j);d+=c.d;n+=c.n;if(c.d===c.n)lab++});return{d,n,lab}};
+function renderTeams(){$('teams').innerHTML=GROUPS.map((g,i)=>{const c=allCount(i);return `<button class="team${i===sel?' on':''}" data-i="${i}"><b>${g}</b><small>${c.lab} of 8 labs complete · ${c.d}/${c.n} tasks</small></button>`}).join('')}
+function renderSheet(){const t=T(sel),g=GROUPS[sel];
+ let h=(store.demo?'<p class="demo"><b>Demo mode.</b> Firebase is not connected yet, so this saves in this browser only.</p>':'')+`<h2>${g}</h2><input class="members-in" id="members" placeholder="Students in this group, comma separated" value="${esc(t.members)}">`;
+ LABS.forEach(([n,d,tasks],j)=>{const c=labCount(sel,j);
+  h+=`<div class="lab"><h3><span>${n} · ${d}</span><small>${c.d} / ${c.n} done</small></h3><div class="quick"><button data-all="${j}" data-s="done">Mark all done</button><button data-all="${j}" data-s="">Clear</button></div>`;
+  tasks.forEach((task,k)=>{const s=t.tasks[j+'.'+k];h+=`<div class="task"><span>${esc(task)}</span><div class="seg">${Object.entries(ST).map(([key,[l]])=>`<button class="${key}${s===key?' on':''}" data-t="${j}.${k}" data-s="${key}">${l}</button>`).join('')}</div></div>`});
+  h+=`<input data-note="${j}" placeholder="Note on ${n} (optional): what is the issue?" value="${esc(t.notes[j]||'')}"></div>`});
+ h+=`<p style="margin:18px 0 4px"><b>Group comment</b> (shown in the report)</p><textarea id="tc">${esc(t.team)}</textarea>`;
+ const y=scrollY;$('sheet').innerHTML=h;scrollTo(0,y)}
+function renderReport(){
+ const date=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+ let h=`<h1>ME 222 · Lab progress by team</h1><div class="hint">Status on ${date}. Each cell shows lab tasks done out of the lab's tasks.</div>
+ <table><thead><tr><th>Group</th><th>Students</th>${LABS.map(([n])=>`<th>${n}</th>`).join('')}<th>Labs complete</th></tr></thead><tbody>`;
+ GROUPS.forEach((g,i)=>{const a=allCount(i);h+=`<tr><td><b>${g}</b></td><td>${esc(T(i).members)}</td>${LABS.map((_,j)=>{const c=labCount(i,j);const cls=c.u===c.n?'s-none':c.d===c.n?'s-done':c.d===0&&c.p===0?'s-no':'s-part';return `<td class="c ${cls}">${c.u===c.n?'–':c.d===c.n?'✓':c.d+'/'+c.n}</td>`}).join('')}<td class="c">${a.lab} / 8</td></tr>`});
+ h+=`</tbody></table><div class="key">✓ all tasks done · n/m = tasks done of the lab's tasks · – not checked yet. ${LABS.map(([n,d])=>n+': '+d).join(' · ')}.</div>`;
+ GROUPS.forEach((g,i)=>{const t=T(i);let body='';
+  LABS.forEach(([n,d,tasks],j)=>{const miss=tasks.map((task,k)=>{const s=t.tasks[j+'.'+k];return s==='done'?'':`<li><span class="${s?ST[s][2]:'s-none'}">${s?ST[s][0]:'Not checked'}</span>: ${esc(task)}</li>`}).join('');
+   const c=labCount(i,j);
+   if(c.u===c.n){body+=`<p><b>${n} · ${d}</b> · <span class="s-none">not checked yet</span>${t.notes[j]?' · '+esc(t.notes[j]):''}</p>`;return}
+   if(miss||t.notes[j])body+=`<p><b>${n} · ${d}</b>${t.notes[j]?' · '+esc(t.notes[j]):''}</p>${miss?`<ul>${miss}</ul>`:''}`});
+  const unchecked=LABS.every((_,j)=>{const c=labCount(i,j);return c.u===c.n});
+  const head=unchecked?'not checked yet':body?'what is missing':'all labs complete';
+  if(unchecked)body='';
+  if(t.team)body=`<p>${esc(t.team)}</p>`+body;
+  h+=`<div class="grp"><h3>${g}: ${head}</h3><p class="hint" style="margin:0 0 4px">${esc(t.members)}</p>${body}</div>`});
+ $('report').innerHTML=h}
+function all(){renderTeams();renderSheet();renderReport()}
+function start(){if(started)return;started=true;
+ document.querySelector('main').hidden=false;$('gate').hidden=true;
+ $('teams').onclick=e=>{const b=e.target.closest('.team');if(!b)return;sel=+b.dataset.i;localStorage.setItem('me222.progress.sel',sel);all();scrollTo(0,0)};
+ $('sheet').addEventListener('click',e=>{const t=T(sel);
+  const b=e.target.closest('[data-t]');if(b){const k=b.dataset.t;t.tasks[k]=t.tasks[k]===b.dataset.s?null:b.dataset.s;save(sel);all();return}
+  const q=e.target.closest('[data-all]');if(q){const j=+q.dataset.all;LABS[j][2].forEach((_,k)=>t.tasks[j+'.'+k]=q.dataset.s||null);save(sel);all()}});
+ $('sheet').addEventListener('input',e=>{const t=T(sel);if(e.target.dataset.note!=null)t.notes[e.target.dataset.note]=e.target.value;if(e.target.id==='tc')t.team=e.target.value;if(e.target.id==='members')t.members=e.target.value;save(sel);renderTeams();renderReport()});
+ store.onProgress(o=>{for(const id of IDS)if(!pend[id]&&o[id])data[id]=o[id];renderTeams();renderReport();const a=document.activeElement;if(!($('sheet').contains(a)&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')))renderSheet()},e=>sync('Live updates stopped: '+(e.code||e.message)));
+ all()}
+$('toggle').onclick=()=>{document.body.classList.toggle('rep');$('toggle').textContent=document.body.classList.contains('rep')?'Back to editing':'Show report'};
+$('pdf').onclick=()=>{renderReport();document.title='ME222 lab progress '+new Date().toISOString().slice(0,10);window.print()};
+$('import').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const o=JSON.parse(await f.text());if(!o||!Array.isArray(o.groups))throw 0;
+  o.groups.forEach((g,i)=>{if(i>=IDS.length||!g)return;const t=T(i);t.members=g.members||t.members;Object.assign(t.tasks,g.tasks||{});Object.assign(t.notes,g.notes||{});if(g.team)t.team=g.team;save(i)});
+  all();sync('Imported')}catch(x){sync('That is not an export file from the lab-progress page')}};
+$('out').onclick=()=>store.signOut();
+(async()=>{store=await connect();if(!store){$('gate').innerHTML='<div class="card"><h2>Not connected yet</h2><p>Firebase is not set up for this site yet. See FIREBASE_SETUP.md in the repository.</p></div>';return}if(store.demo)$('out').hidden=true;
+ store.onAuth(a=>{const g=$('gate');
+  if(a.staff){document.querySelector('main').hidden=false;g.hidden=true;start();return}
+  document.querySelector('main').hidden=true;g.hidden=false;
+  g.innerHTML=a.user?`<div class="card"><h2>No access</h2><p>You are signed in as ${esc(a.user.name)}, which is not a staff account.</p><p class="hint">To get access, send the TA this ID: <code>${esc(a.user.uid)}</code></p><button class="btn" id="so">Sign out</button></div>`
+   :`<div class="card"><h2>Staff only</h2><p>Sign in with the Google account that has staff access.</p><button class="btn" id="si">Sign in with Google</button></div>`;
+  const si=$('si'),so=$('so');if(si)si.onclick=()=>store.signIn().catch(e=>sync(e.code||e.message));if(so)so.onclick=()=>store.signOut()})})();
+</script>
+</body>
+</html>

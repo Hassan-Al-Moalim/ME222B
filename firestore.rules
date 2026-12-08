@@ -1,0 +1,43 @@
+rules_version = '2';
+// Firestore rules for the ME 222 site (Book a slot + staff lab progress).
+// Staff = anyone with a document at staff/{their uid}. Add those documents by hand
+// in the Firebase console; nothing on the site can create them.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function staff() { return signedIn() && exists(/databases/$(db)/documents/staff/$(request.auth.uid)); }
+    function groups() { return ['Group 1', 'Group 2', 'Group 3', 'Group 4', 'Group 5']; }
+
+    match /staff/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Availability slots: everyone can see them. Staff create, edit and delete.
+    // A signed-in student can book a free slot for a group, or cancel their own booking.
+    match /slots/{id} {
+      allow read: if true;
+      allow create, delete: if staff();
+      allow update: if staff() || (
+        signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['team', 'bookedBy', 'bookedAt'])
+        && (
+          (resource.data.team == null
+            && request.resource.data.team in groups()
+            && request.resource.data.bookedBy == request.auth.uid
+            && request.resource.data.bookedAt == request.time)
+          ||
+          (resource.data.bookedBy == request.auth.uid
+            && request.resource.data.team == null
+            && request.resource.data.bookedBy == null
+            && request.resource.data.bookedAt == null)
+        )
+      );
+    }
+
+    // Lab progress with student names: staff only.
+    match /progress/{group} {
+      allow read, write: if staff();
+    }
+  }
+}
