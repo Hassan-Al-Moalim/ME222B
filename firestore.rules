@@ -13,25 +13,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Availability slots: everyone can see them. Staff create, edit and delete.
-    // A signed-in student can book a free slot for a group, or cancel their own booking.
+    // Availability slots: everyone can see them. Staff create, change and delete.
+    // Anyone can book a free slot for a group (no sign-in). Only staff can undo a booking.
     match /slots/{id} {
       allow read: if true;
       allow create, delete: if staff();
       allow update: if staff() || (
-        signedIn()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['team', 'bookedBy', 'bookedAt'])
-        && (
-          (resource.data.team == null
-            && request.resource.data.team in groups()
-            && request.resource.data.bookedBy == request.auth.uid
-            && request.resource.data.bookedAt == request.time)
-          ||
-          (resource.data.bookedBy == request.auth.uid
-            && request.resource.data.team == null
-            && request.resource.data.bookedBy == null
-            && request.resource.data.bookedAt == null)
-        )
+        resource.data.team == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['team', 'bookedAt'])
+        && request.resource.data.team in groups()
+        && request.resource.data.bookedAt == request.time
       );
     }
 

@@ -44,7 +44,7 @@ async function firebaseStore() {
     book: (id, team) => runTransaction(db, async tx => {
       const ref = doc(db, 'slots', id), snap = await tx.get(ref);
       if (!snap.exists() || snap.data().team) throw new Error('taken');
-      tx.update(ref, { team, bookedBy: state.user.uid, bookedAt: serverTimestamp() });
+      tx.update(ref, { team, bookedAt: serverTimestamp() });
     }),
     cancel: id => updateDoc(doc(db, 'slots', id), { team: null, bookedBy: null, bookedAt: null }),
     onProgress: (f, err) => onSnapshot(collection(db, 'progress'), s => { const o = {}; s.docs.forEach(d => o[d.id] = d.data()); f(o); }, err),
@@ -68,7 +68,7 @@ function demoStore() {
     onSlots(f) { slotSubs.add(f); setTimeout(emitSlots, 0); return () => slotSubs.delete(f); },
     async addSlots(list) { for (const s of list) slots['s' + Math.random().toString(36).slice(2, 10)] = { ...s, team: null, bookedBy: null, bookedAt: null }; emitSlots(); },
     async deleteSlot(id) { delete slots[id]; emitSlots(); },
-    async book(id, team) { if (!slots[id] || slots[id].team) throw new Error('taken'); Object.assign(slots[id], { team, bookedBy: user.uid, bookedAt: Date.now() }); emitSlots(); },
+    async book(id, team) { if (!slots[id] || slots[id].team) throw new Error('taken'); Object.assign(slots[id], { team, bookedAt: Date.now() }); emitSlots(); },
     async cancel(id) { if (slots[id]) Object.assign(slots[id], { team: null, bookedBy: null, bookedAt: null }); emitSlots(); },
     onProgress(f) { progSubs.add(f); setTimeout(emitProg, 0); return () => progSubs.delete(f); },
     async saveProgress(id, data) { progress[id] = structuredClone(data); emitProg(); }

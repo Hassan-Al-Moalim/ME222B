@@ -13,8 +13,9 @@ const css = `
 .bk-bar{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:space-between;padding:.8rem 1rem;border:1px solid var(--md-default-fg-color--lightest);border-radius:.6rem;margin:1rem 0}
 .bk-bar label{display:flex;gap:.5rem;align-items:center;font-weight:600}
 .bk select,.bk input{font:inherit;padding:.35rem .5rem;border:1px solid var(--md-default-fg-color--lighter);border-radius:.4rem;background:var(--md-default-bg-color);color:var(--md-default-fg-color)}
-.bk button{font:inherit;cursor:pointer;border-radius:.4rem;padding:.4rem .9rem;border:1px solid var(--md-primary-fg-color);background:var(--md-primary-fg-color);color:var(--md-primary-bg-color);font-weight:700}
-.bk button.q{background:none;color:var(--md-primary-fg-color)}
+.bk button{font:inherit;cursor:pointer;border-radius:.4rem;padding:.4rem .9rem;border:1px solid var(--md-typeset-a-color);background:var(--md-typeset-a-color);color:#fff;font-weight:700}
+.bk button.q{background:none;color:var(--md-typeset-a-color)}
+.bk button.link{border:0;background:none;padding:0;color:var(--md-default-fg-color--light);font-weight:400;text-decoration:underline}
 .bk button.d{background:#b3261e;border-color:#b3261e;color:#fff}
 .bk button:disabled{opacity:.5;cursor:default}
 .bk h3{margin:1.6rem 0 .4rem}
@@ -39,12 +40,12 @@ let group = localStorage.getItem('me222.booking.group') || '';
 function render() {
   const now = today();
   const list = slots.filter(s => s.date >= now).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
-  const mineBy = s => auth.user && s.bookedBy === auth.user.uid;
+  const mineBy = s => !!group && s.team === group;
   const groupSlot = group && list.find(s => s.team === group);
   let h = `<style>${css}</style><div class="bk">`;
   if (store.demo) h += `<p class="bk-demo"><b>Demo mode.</b> Firebase is not connected yet, so bookings are saved in this browser only and you see the staff tools.</p>`;
   h += `<div class="bk-bar"><label>Your group <select id="bk-group"><option value="">Choose…</option>${GROUPS.map(g => `<option${g === group ? ' selected' : ''}>${g}</option>`).join('')}</select></label>
-   <span>${auth.user ? `Signed in as <b>${esc(auth.user.name)}</b>${auth.staff ? ' (staff)' : ''} ${store.demo ? '' : '<button class="q" id="bk-out">Sign out</button>'}` : '<button id="bk-in">Sign in with Google to book</button>'}</span></div>`;
+   ${auth.staff ? `<span>Staff: <b>${esc(auth.user.name)}</b> ${store.demo ? '' : '<button class="q" id="bk-out">Sign out</button>'}</span>` : ''}</div>`;
   h += `<p class="bk-msg" role="status">${esc(msg)}</p>`;
   if (groupSlot) h += `<p><b>${esc(group)}</b> is booked for <b>${esc(dayName(groupSlot.date))}, ${esc(groupSlot.start)}–${esc(groupSlot.end)}</b>${groupSlot.purpose ? ' · ' + esc(groupSlot.purpose) : ''}.</p>`;
 
@@ -58,15 +59,17 @@ function render() {
     let acts = '';
     if (free) {
       if (confirmId === s.id) acts = `<button data-book="${esc(s.id)}">Book for ${esc(group)}</button><button class="q" data-nope>Back</button>`;
-      else acts = `<button data-pick="${esc(s.id)}"${auth.user && group && !groupSlot ? '' : ' disabled'} title="${!auth.user ? 'Sign in first' : !group ? 'Choose your group first' : groupSlot ? 'Your group already has a slot' : ''}">Book</button>`;
-    } else if (mine || auth.staff) acts = `<button class="q" data-cancel="${esc(s.id)}">${mine ? 'Cancel my booking' : 'Remove booking'}</button>`;
+      else acts = `<button data-pick="${esc(s.id)}"${group && !groupSlot ? '' : ' disabled'} title="${!group ? 'Choose your group first' : groupSlot ? 'Your group already has a slot' : ''}">Book</button>`;
+    } else if (auth.staff) acts = `<button class="q" data-cancel="${esc(s.id)}">Remove booking</button>`;
     if (auth.staff) acts += `<button class="q" data-del="${esc(s.id)}">Delete slot</button>`;
     h += `<div class="bk-slot"><div class="t">${esc(s.start)}–${esc(s.end)}</div>
       <div><span class="bk-tag ${free ? 'bk-free' : mine ? 'bk-mine' : 'bk-taken'}">${free ? 'Free' : esc(s.team)}</span>
       <div class="w">${esc(s.who)}${s.purpose ? ' · ' + esc(s.purpose) : ''}${s.place ? ' · ' + esc(s.place) : ''}</div></div>
       <div class="acts">${acts}</div></div>`;
   }
-  if (auth.user && !auth.staff && !store.demo) h += `<p class="bk-small" style="margin-top:2rem">Teaching staff: to get edit access, send the TA this ID: <code>${esc(auth.user.uid)}</code></p>`;
+  if (!store.demo && !auth.staff) h += auth.user
+    ? `<p class="bk-small" style="margin-top:2rem">Signed in as ${esc(auth.user.name)}, not a staff account. Staff ID: <code>${esc(auth.user.uid)}</code> <button class="link" id="bk-out">Sign out</button></p>`
+    : `<p class="bk-small" style="margin-top:2rem"><button class="link" id="bk-in">Staff sign in</button></p>`;
   root.innerHTML = h + '</div>';
 }
 
@@ -95,7 +98,7 @@ root.addEventListener('click', async e => {
     if (b.id === 'bk-out') { await store.signOut(); return; }
     if (b.dataset.pick) { confirmId = b.dataset.pick; msg = ''; render(); return; }
     if (b.hasAttribute('data-nope')) { confirmId = null; render(); return; }
-    if (b.dataset.book) { b.disabled = true; await store.book(b.dataset.book, group); confirmId = null; msg = 'Booked. See you there.'; render(); return; }
+    if (b.dataset.book) { b.disabled = true; await store.book(b.dataset.book, group); confirmId = null; msg = 'Booked. To change it, ask the TA.'; render(); return; }
     if (b.dataset.cancel) {
       if (b.dataset.sure) { await store.cancel(b.dataset.cancel); msg = 'Booking cancelled.'; render(); }
       else { b.dataset.sure = 1; b.textContent = 'Sure? Cancel it'; b.classList.add('d'); }
