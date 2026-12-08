@@ -105,7 +105,7 @@ markdown_extensions:
       generic: true
 
 extra_css:
-  - stylesheets/extra.css?v=2
+  - stylesheets/extra.css?v=3
 
 extra_javascript:
   - javascripts/copypage.js
@@ -113,6 +113,7 @@ extra_javascript:
   - javascripts/schedule.js?v=2
   - javascripts/worksheet.js?v=2
   - javascripts/mathjax.js
+  - javascripts/booking.js?v=1
   - https://unpkg.com/mathjax@3.2.2/es5/tex-mml-chtml.js
 
 extra:

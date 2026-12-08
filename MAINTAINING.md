@@ -29,6 +29,7 @@ repositories on the free plan.
 | Assessment, policies | `docs/syllabus.md` |
 | Emergency info, LiPo rules | `docs/resources/safety.md` |
 | Pinout, I2C addresses | `docs/resources/hardware.md` |
+| Booking slots and the calendar | the booking Google Sheet; setup in `apps-script/README.md` |
 | Sidebar order, lab titles | `mkdocs.yml` |
 
 ## Outstanding placeholders
