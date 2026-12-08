@@ -16,7 +16,8 @@ hours instead of a lab, so Lab 5 ran on 28 October.
 
 !!! warning "Coming up"
     - **Sunday 6 December — Quiz 3**, in the lab.
-    - **Final exam and [final demonstration](labs/final-demo.md)** — one on **Wed 9 December** and the other on **Mon 14 December**. Which comes first is still being agreed with the class. <span class="pill pending">pending update</span>
+    - **[Final demonstration](labs/final-demo.md)** — by **Sunday 13 December**. [Book a slot](booking.md) for your group.
+    - **Final exam** — **Monday 14 December, 13:00–16:00**, Building 9, Room 4230.
 
 ## Semester schedule
 
@@ -51,8 +52,8 @@ hours instead of a lab, so Lab 5 ran on 28 October.
 | **LAB 8** | 25 Nov | [Lab 8 - Smart Car CNN](labs/lab08-smart-car-cnn.md) | The car names its own manoeuvres with a CNN on the ESP32 |
 | **QUIZ** | 6 Dec | **Quiz 3** in the lab <span class="pill pending">pending update</span> | |
 | 17 | 6 Dec | Embedded operating systems and tools | |
-| **EXAM** | 9 Dec | **Final exam** or **[final demonstration](labs/final-demo.md)** <span class="pill pending">pending update</span> | |
-| **EXAM** | 14 Dec | The other one: **final demonstration** or **final exam** <span class="pill pending">pending update</span> | Final demonstration: car, code and ThingsBoard dashboard |
+| **DEMO** | by 13 Dec | **[Final demonstration](labs/final-demo.md)** · [book a slot](booking.md) | Car, code and ThingsBoard dashboard |
+| **EXAM** | 14 Dec | **Final exam**, 13:00–16:00 · Building 9, Room 4230 | |
 
 </div>
 
@@ -71,8 +72,8 @@ Building 5 Sea Side, RISC Lab.
 | --- | --: | --- |
 | Quizzes | 10 % | Quiz 3 on **Sun 6 Dec** in the lab. The highest quiz score of the three counts. <span class="pill pending">pending update</span> |
 | Midterm exam | 20 % | **Sun 25 Oct** |
-| Course project(s) | 45 % | Includes the [final demonstration](labs/final-demo.md), on **Wed 9 Dec** or **Mon 14 Dec** <span class="pill pending">pending update</span> |
-| Final exam | 20 % | **Wed 9 Dec** or **Mon 14 Dec** <span class="pill pending">pending update</span> |
+| Course project(s) | 45 % | Includes the [final demonstration](labs/final-demo.md), by **Sun 13 Dec** |
+| Final exam | 20 % | **Mon 14 Dec**, 13:00–16:00 · Building 9, Room 4230 |
 | Homework / assignments | 5 % | Set in class |
 
 ## Office hours

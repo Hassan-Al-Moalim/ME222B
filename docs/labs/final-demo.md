@@ -5,7 +5,7 @@ title: Final Demonstration
 # Final Demonstration
 
 <div class="lab-meta" markdown>
-<div><span class="k">When</span><span class="v">Wed 9 December or Mon 14 December <span class="pill pending">pending update</span></span></div>
+<div><span class="k">When</span><span class="v">By Sunday 13 December · <a href="../../booking/">book a slot</a></span></div>
 <div><span class="k">Covers</span><span class="v">Labs 1 to 8</span></div>
 <div><span class="k">Score</span><span class="v">100 points + up to 15 bonus points</span></div>
 </div>
