@@ -862,19 +862,4 @@ body[data-md-color-scheme="slate"][data-md-color-primary] {
 .ws-notes #my-notes { margin-top: 1rem; }
 
 /* Book a slot */
-.booking { margin-top: 1rem; }
-.bk-bar { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; margin-bottom: .5rem; }
-.bk-bar select, .bk-confirm input { font: inherit; padding: .35rem .5rem; border: 1px solid var(--md-default-fg-color--lighter); border-radius: 6px; background: var(--md-default-bg-color); color: var(--md-default-fg-color); }
-.bk-count { color: var(--md-default-fg-color--light); }
-.bk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .5rem; }
-.bk-slot { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; padding: .6rem .75rem; min-height: 44px; border: 1px solid var(--md-default-fg-color--lighter); border-radius: 8px; background: var(--md-default-bg-color); color: var(--md-default-fg-color); font: inherit; cursor: pointer; text-align: left; }
-.bk-slot span { font-size: .75em; color: #2e7d32; }
-.bk-slot:hover:not(:disabled) { border-color: var(--md-accent-fg-color); }
-.bk-slot.is-pick { border-color: var(--md-accent-fg-color); box-shadow: inset 0 0 0 1px var(--md-accent-fg-color); }
-.bk-slot:disabled { cursor: default; opacity: .55; }
-.bk-slot.is-taken span, .bk-slot.is-past span { color: var(--md-default-fg-color--light); }
-.bk-slot.is-mine { opacity: 1; background: #2e7d3218; border-color: #2e7d32; }
-.bk-confirm { margin-top: 1rem; padding: .75rem 1rem; border: 1px solid var(--md-default-fg-color--lighter); border-radius: 8px; }
-.bk-confirm p { margin: 0 0 .6rem; }
-.bk-msg.ok { color: #2e7d32; } .bk-msg.err { color: #c62828; }
-.bk-empty { color: var(--md-default-fg-color--light); }
+.booking-sheet { width: 100%; height: 75vh; min-height: 520px; border: 1px solid var(--md-default-fg-color--lighter); border-radius: 8px; margin: .5rem 0 1rem; }

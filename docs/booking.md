@@ -4,10 +4,11 @@ title: Book a slot
 
 # Book a slot
 
-Book **one** final demonstration slot for your group. Choose your group, pick
-an open time, type your name and press **Book this slot**. One slot per group.
-To swap or cancel, ask the TA.
+The professor and the TA list the times they are free in the sheet below.
+Pick **one** open row with either of them and choose your group from the
+dropdown in the **Group** column. The row turns green once it's booked. One
+slot per group; to swap, ask the TA.
 
-Times are Riyadh time.
+<iframe class="booking-sheet" src="https://docs.google.com/spreadsheets/d/1gA-CJHTsvTu4bkWVv66DqV1qEZJjsl-SBRtRWc9NpQY/edit?rm=minimal&widget=true&headers=false" loading="lazy"></iframe>
 
-<div id="booking" class="booking"></div>
+[Open the sheet in a new tab](https://docs.google.com/spreadsheets/d/1gA-CJHTsvTu4bkWVv66DqV1qEZJjsl-SBRtRWc9NpQY/edit){ .md-button target="_blank" rel="noopener" }
