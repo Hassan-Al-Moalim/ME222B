@@ -67,10 +67,6 @@ we give less than the maximum, we write down why.
 - **Total:** Tasks 1–5 out of 100, plus up to 15 bonus points. Bonus never
   takes points away.
 
-The evaluators fill in the [evaluation form](../../staff/final-demo/){ target="_blank" rel="noopener" }
-during your slot. Open it to see exactly what we tick and how many points each
-check is worth.
-
 ## Task 1 · Connect to the cloud (20 points)
 
 The car is connected to the cloud (**ThingsBoard**), as in Labs 6 to 8. We

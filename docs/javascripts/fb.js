@@ -25,8 +25,9 @@ async function firebaseStore() {
   const subs = new Set();
   authMod.onAuthStateChanged(auth, async u => {
     let staff = false;
-    if (u) { try { staff = (await getDoc(doc(db, 'staff', u.uid))).exists(); } catch (e) {} }
-    state = { user: u ? { uid: u.uid, name: u.displayName || u.email || 'Signed in' } : null, staff, ready: true };
+    // Staff = Firestore lets this account read the progress data; the staff emails live only in the rules.
+    if (u) { try { await getDoc(doc(db, 'progress', 'g1')); staff = true; } catch (e) {} }
+    state = { user: u ? { uid: u.uid, name: u.email || u.displayName || 'Signed in' } : null, staff, ready: true };
     subs.forEach(f => f(state));
   });
   return {

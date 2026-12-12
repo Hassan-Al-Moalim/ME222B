@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ME 222 Final Demo · Evaluator</title>
 <meta name="robots" content="noindex,nofollow">
+<style id="staff-lock">body>*:not(#staff-gate){display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -114,6 +115,7 @@ table.grading th{width:10em;color:var(--ink);font-size:15px;vertical-align:top}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<div id="staff-gate" style="max-width:520px;margin:80px auto;padding:28px;text-align:center;background:#fff;color:#1b1f24;border-radius:12px;font:16px/1.5 Overpass,system-ui,sans-serif;box-shadow:0 2px 12px #0002">Loading…</div>
 <header>
  <div class="hrow">
   <div><h1>ME 222 final demonstration</h1>
@@ -438,6 +440,24 @@ route();renderAll();
   e=>setSync(e&&e.code==='revoked'?'Access changed':'Live updates stopped. Reload to reconnect.'));
 })();
 }
+</script>
+<script type="module">
+// Staff only: the page stays hidden until Firestore confirms a staff account (see FIREBASE_SETUP.md).
+import { connect } from '../../javascripts/fb.js';
+const g = document.getElementById('staff-gate');
+const btn = 'style="margin-top:12px;padding:10px 18px;border:0;border-radius:8px;background:#2f6f73;color:#fff;font:inherit;cursor:pointer"';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store = await connect();
+if (!store) g.innerHTML = '<h2>Not available</h2><p>Sign-in is not set up for this site.</p>';
+else store.onAuth(a => {
+  if (a.staff) { document.getElementById('staff-lock').remove(); g.remove(); return; }
+  g.innerHTML = a.user
+    ? `<h2>Staff only</h2><p>You are signed in as ${esc(a.user.name)}. This page is only for the course staff.</p><button id="so" ${btn}>Sign out</button>`
+    : `<h2>Staff only</h2><p>Sign in with your staff Google account.</p><button id="si" ${btn}>Sign in with Google</button>`;
+  const si = document.getElementById('si'), so = document.getElementById('so');
+  if (si) si.onclick = () => store.signIn().catch(e => alert(e.code || e.message));
+  if (so) so.onclick = () => store.signOut();
+});
 </script>
 </body>
 </html>

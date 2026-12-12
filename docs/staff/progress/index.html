@@ -51,12 +51,13 @@ body.rep main{display:none}body.rep #report{display:block}
 .demo{background:#f0a23a22;border-left:4px solid #f0a23a;padding:8px 12px;border-radius:6px;margin:0 0 10px;font-size:14px}
 #sync{font-size:13px;opacity:.85}
 .members-in{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;margin:2px 0 8px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header>
  <h1>ME 222 · Lab progress <span style="font-weight:400;font-size:15px">(staff only)</span></h1>
- <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+ <div id="tools" hidden style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
   <span id="sync"></span>
   <label class="btn ghost" style="cursor:pointer">Import file<input type="file" id="import" accept=".json,application/json" hidden></label>
   <button class="btn ghost" id="toggle">Show report</button>
@@ -137,10 +138,10 @@ $('import').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
 $('out').onclick=()=>store.signOut();
 (async()=>{store=await connect();if(!store){$('gate').innerHTML='<div class="card"><h2>Not connected yet</h2><p>Firebase is not set up for this site yet. See FIREBASE_SETUP.md in the repository.</p></div>';return}if(store.demo)$('out').hidden=true;
  store.onAuth(a=>{const g=$('gate');
-  if(a.staff){document.querySelector('main').hidden=false;g.hidden=true;start();return}
-  document.querySelector('main').hidden=true;g.hidden=false;
-  g.innerHTML=a.user?`<div class="card"><h2>No access</h2><p>You are signed in as ${esc(a.user.name)}, which is not a staff account.</p><p class="hint">To get access, send the TA this ID: <code>${esc(a.user.uid)}</code></p><button class="btn" id="so">Sign out</button></div>`
-   :`<div class="card"><h2>Staff only</h2><p>Sign in with the Google account that has staff access.</p><button class="btn" id="si">Sign in with Google</button></div>`;
+  if(a.staff){document.querySelector('main').hidden=false;$('tools').hidden=false;g.hidden=true;start();return}
+  document.querySelector('main').hidden=true;$('tools').hidden=true;g.hidden=false;
+  g.innerHTML=a.user?`<div class="card"><h2>No access</h2><p>You are signed in as ${esc(a.user.name)}. This page is only for the course staff.</p><button class="btn" id="so">Sign out</button></div>`
+   :`<div class="card"><h2>Staff only</h2><p>Sign in with your staff Google account.</p><button class="btn" id="si">Sign in with Google</button></div>`;
   const si=$('si'),so=$('so');if(si)si.onclick=()=>store.signIn().catch(e=>sync(e.code||e.message));if(so)so.onclick=()=>store.signOut()})})();
 </script>
 </body>

@@ -1,9 +1,9 @@
-# Firebase setup (Book a slot + staff lab progress)
+# Firebase setup (staff pages)
 
-The **Book a slot** page (`docs/booking.md`) and the staff **Lab progress** page
-(`docs/staff/progress/`) save their data in Firebase. Until
-`docs/javascripts/firebase-config.js` is filled in, both run in demo mode and
-save in the browser only.
+The staff **Lab progress** page (`docs/staff/progress/`) saves its data in
+Firebase, and both staff pages (that one and `docs/staff/final-demo/`) use
+Firebase Google sign-in to let only the staff in. Neither page is linked from
+the student pages.
 
 ## 1. Create the project
 
@@ -19,8 +19,10 @@ save in the browser only.
 ## 3. Create the database and its rules
 
 1. **Build → Firestore Database → Create database**, start in **production mode**, pick a location, **Create**.
-2. Open the **Rules** tab, replace everything with the contents of `firestore.rules`
-   in this repository, and **Publish**.
+2. Open the **Rules** tab, replace everything with the contents of
+   `ta-private/firestore.rules` (on the TA's PC, not in the repository; it
+   lists the staff emails), and **Publish**. `firestore.rules` in the
+   repository is the same file with placeholder emails.
 
 ## 4. Connect the site
 
@@ -30,16 +32,11 @@ save in the browser only.
    `docs/javascripts/firebase-config.js`, then commit and push. These values are
    not secret; the rules control who can do what.
 
-## 5. Give yourself and the professor staff access
+## 5. Who is staff
 
-1. Open the site's **Book a slot** page, sign in with Google. Below the slots it
-   shows *"Teaching staff: … send the TA this ID"* with your user ID. The
-   professor does the same and sends you theirs.
-2. In **Firestore Database → Data → Start collection**, name it `staff`.
-3. Add a document whose **Document ID is the user ID**, with any field, for
-   example `name: Hassan`. Add a second one for the professor.
-4. Reload the page: you now see **Add your availability**, and
-   `/staff/progress/` opens for you.
+The staff are the Google accounts listed in the rules. To add or remove
+someone, edit the list in `ta-private/firestore.rules` and publish it again
+in the **Rules** tab. Nothing else needs changing.
 
 ## Moving the lab progress you marked on your PC
 
