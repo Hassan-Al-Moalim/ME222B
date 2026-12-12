@@ -205,7 +205,8 @@ function renderReport(){
  $('report').innerHTML=h}
 
 function setView(v){view=v;document.body.classList.toggle('rep',v!=='edit');$('edit-tools').hidden=v!=='edit';$('rep-tools').hidden=v==='edit';
- $('page-size').textContent=`@page{size:A4 ${v==='all'?'landscape':'portrait'};margin:0}`; // no page margin = no browser header/footerif(v!=='edit')renderReport();scrollTo(0,0)}
+ $('page-size').textContent=`@page{size:A4 ${v==='all'?'landscape':'portrait'};margin:0}`; // no page margin = no browser header/footer
+ if(v!=='edit')renderReport();scrollTo(0,0)}
 function all(){renderTeams();renderSheet();if(view!=='edit')renderReport()}
 function start(){if(started)return;started=true;
  document.querySelector('main').hidden=false;$('gate').hidden=true;
