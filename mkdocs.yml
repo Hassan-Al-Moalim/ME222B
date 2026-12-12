@@ -138,6 +138,7 @@ nav:
       - "Lab 7 - Driving with LiDAR": labs/lab07-lidar-scanning.md
       - "Lab 8 - Smart Car CNN": labs/lab08-smart-car-cnn.md
       - "Final Demonstration": labs/final-demo.md
+      - "Lab Evaluation Form": https://hassan-al-moalim.github.io/ME222B/staff/progress/
       - "Final Demo Evaluation Form": https://hassan-al-moalim.github.io/ME222B/staff/final-demo/
   - Reference:
       - resources/index.md

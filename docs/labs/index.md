@@ -19,6 +19,13 @@ autonomous car that senses, drives itself and learns from its own motion. Dates 
 - [Lab 8 - Smart Car CNN](lab08-smart-car-cnn.md)
 - [Final Demonstration](final-demo.md)
 
+## Evaluation forms
+
+The forms the TA and the professor fill in when they check your work:
+
+- [Lab evaluation form](../staff/progress/){ target="_blank" rel="noopener" }: the tasks we tick off for each lab, per group. Staff sign in to use it.
+- [Final demo evaluation form](../staff/final-demo/){ target="_blank" rel="noopener" }: every check of the final demonstration and its points.
+
 ## Before every lab
 
 - Read the lab page before you arrive. Sessions are 90 minutes.
