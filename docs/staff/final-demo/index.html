@@ -443,7 +443,7 @@ route();renderAll();
 </script>
 <script type="module">
 // Staff only: the page stays hidden until Firestore confirms a staff account (see FIREBASE_SETUP.md).
-import { connect } from '../../javascripts/fb.js';
+import { connect } from '../../javascripts/fb.js?v=2';
 const g = document.getElementById('staff-gate');
 const btn = 'style="margin-top:12px;padding:10px 18px;border:0;border-radius:8px;background:#2f6f73;color:#fff;font:inherit;cursor:pointer"';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
