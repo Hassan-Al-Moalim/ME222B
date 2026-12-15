@@ -1,8 +1,10 @@
 # Firebase setup (staff pages)
 
 The staff **Lab progress** page (`docs/staff/progress/`) saves its data in
-Firebase, and both staff pages (that one and `docs/staff/final-demo/`) use
-Firebase Google sign-in to let only the staff in. Neither page is linked from
+Firebase, and all staff pages (that one, `docs/staff/final-demo/` and the
+exam grader `docs/staff/grader/`) use Firebase Google sign-in to let only the
+staff in. The exam grader only uses sign-in: the exams, key and marks are
+processed and autosaved in the grader's own browser, never in Firebase. Neither page is linked from
 the student pages.
 
 ## 1. Create the project
@@ -34,8 +36,8 @@ the student pages.
 
 ## 5. Who is staff
 
-The staff are the Google accounts listed in the rules. To add or remove
-someone, edit the list in `ta-private/firestore.rules` and publish it again
+The staff are the Google accounts listed in the rules (for example the
+instructor's KAUST address). To add or remove someone, edit the list in `ta-private/firestore.rules` and publish it again
 in the **Rules** tab. Nothing else needs changing.
 
 ## Moving the lab progress you marked on your PC
