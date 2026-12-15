@@ -134,10 +134,21 @@ td.chk{text-align:left;white-space:normal;min-width:180px;max-width:280px;font-s
 /* ---------- lightbox */
 #modal{position:fixed;inset:0;background:rgba(15,20,30,.82);display:flex;align-items:center;justify-content:center;z-index:30;gap:16px;backdrop-filter:blur(2px)}
 #modal figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px}
-#modal img{max-height:86vh;max-width:80vw;background:#fff;border-radius:8px;box-shadow:var(--sh2)}
+#modal img{max-height:86vh;max-width:min(62vw,calc(100vw - 520px));background:#fff;border-radius:8px;box-shadow:var(--sh2)}
 #modaltitle{color:#fff;font-weight:600}
 #modal .iconbtn{color:#fff;background:rgba(255,255,255,.12);width:44px;height:44px}#modal .iconbtn:hover{background:rgba(255,255,255,.22)}
-#modal .x{position:absolute;top:18px;right:18px}
+#modal .x{position:absolute;top:18px;left:18px}#modaltitle{font-size:13px;opacity:.8}
+#fix{background:#fff;border-radius:12px;box-shadow:var(--sh2);width:340px;max-height:88vh;overflow:auto;padding:18px;align-self:center}
+.fh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line2)}
+.fs{font-size:26px;font-weight:800}.fs span{font-size:14px;color:var(--ink3)}
+.fl{display:block;font-size:12px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em;margin:16px 0 6px}
+.fid{display:flex;gap:8px}.fid input{flex:1;min-width:0;width:100%;font-variant-numeric:tabular-nums;font-size:16px;letter-spacing:.08em}
+.fnote{display:flex;gap:8px;align-items:flex-start;background:var(--warnbg);color:#92400e;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:13px}.fnote .lnk{margin-left:auto;white-space:nowrap}
+.fq{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}.fqh{display:flex;gap:8px;align-items:baseline;margin-bottom:8px}.fqh .undo{margin-left:auto}
+.abs{display:flex;gap:6px;flex-wrap:wrap}.ab{width:38px;height:34px;border:1px solid var(--line);border-radius:8px;font-weight:700;background:#fff}.ab:hover{background:var(--line2)}.ab.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.okb{height:34px;padding:0 12px;border-radius:8px;background:var(--goodbg);color:var(--good);font-weight:700}
+.fany{display:flex;flex-direction:column;gap:8px}
+@media(max-width:900px){#modal{flex-wrap:wrap;overflow:auto}#modal img{max-width:90vw;max-height:60vh}#fix{width:92vw}}
 
 /* ---------- grading workspace */
 #grader{position:fixed;inset:0;background:#fff;z-index:20;display:grid;grid-template-rows:56px 1fr}
@@ -275,7 +286,7 @@ td.chk{text-align:left;white-space:normal;min-width:180px;max-width:280px;font-s
 <section class="view" id="v-setup">
   <div class="vhead"><div><h1>Upload exams</h1><p>Add the scanned exams and the answer key. Nothing leaves this computer; work is autosaved in this browser.</p></div></div>
   <div class="card resume" id="resume" hidden><div class="dropic"><svg class="i"><use href="#i-save"/></svg></div>
-    <div style="flex:1"><b>Continue grading?</b><div class="muted" id="resumetxt"></div></div>
+    <div style="flex:1"><b>Restoring</b><div class="muted" id="resumetxt"></div></div>
     <button class="btn quiet" id="resumeno">Start over</button><button class="btn primary" id="resumego">Resume</button></div>
   <div class="row setup">
     <div class="card"><div class="ch"><h2><span class="stepn">1</span>Students' exams</h2></div><div class="cb">
@@ -375,6 +386,7 @@ td.chk{text-align:left;white-space:normal;min-width:180px;max-width:280px;font-s
   <button class="iconbtn" id="mprev"><svg class="i"><use href="#i-l"/></svg></button>
   <figure><img id="modalimg" alt="marked answer sheet"><figcaption id="modaltitle"></figcaption></figure>
   <button class="iconbtn" id="mnext"><svg class="i"><use href="#i-r"/></svg></button>
+  <aside id="fix"></aside>
 </div>
 <div id="dlg" hidden><div class="card"><div id="dlgmsg"></div><div class="bt"><button class="btn ghost" id="dlgcancel">Cancel</button><button class="btn primary" id="dlgok">OK</button></div></div></div>
 <div id="toast"></div>
@@ -920,6 +932,8 @@ async function run() {
   if (!items.length) return notice('No PDF or image files found.');
   $('#go').disabled = true; $('#progress').hidden = false; $('#gohint').hidden = true;
   const t0 = performance.now();
+  if (RESUME_SCAN) await restoreScan(items, RESUME_SCAN);
+  else {
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
     const sheets = await sheetsIn(it.name, it.blob, (p, n) => setProgress((i + p / n) / items.length, `File ${i + 1} of ${items.length}: ${it.name} (page ${p} of ${n})`));
@@ -937,6 +951,7 @@ async function run() {
       state.students.push(s);
     }
   }
+  }
   const counts = {}; state.students.forEach(s => counts[s.id] = (counts[s.id] || 0) + 1);
   state.students.forEach(s => { if (counts[s.id] > 1) s.idNote = (s.idNote ? s.idNote + '; ' : '') + 'same ID on more than one sheet'; });
   state.students.sort((a, b) => a.id.localeCompare(b.id));
@@ -944,11 +959,13 @@ async function run() {
   // a sheet replaced by a later copy of the same ID in the same file is not a student
   state.docs.forEach(d => d.pages.forEach(pg => { if (pg.sheet && !state.students.includes(pg.sheet)) { pg.marked = true; pg.sheet = null; } }));
   assignPages(); applyPageFixes();
+  state.students.forEach(applyOverrides);
   regrade();
   setProgress(1, `Done: ${state.students.length} answer sheets from ${items.length} file(s) in ${((performance.now() - t0) / 1000).toFixed(0)} s.`);
   $('#go').disabled = false;
   if (!state.students.length) return notice('No answer sheets were found. All four black corner squares must be visible in the scans.');
-  enableNav(); showView('dash'); toast(`Graded ${state.students.length} answer sheets`);
+  if (!RESUME_SCAN) { storeScan(); toast(`Graded ${state.students.length} answer sheets`); }
+  enableNav(); showView('dash');
 }
 function setProgress(f, msg) { $('#bar').style.width = (f * 100).toFixed(1) + '%'; $('#ptext').textContent = msg; }
 
@@ -1033,7 +1050,7 @@ function renderBook() {
       <td>${s.correct}/${NQ}${s.bonus ? ` <span class="tag b">+${s.bonus}</span>` : ''}</td>${cells}
       <td class="att">${t.att}</td><td class="bb">${fmt(t.b)}</td><td class="tot"><b>${fmt(t.total)}</b></td>
       <td class="pc"><span class="pct ${pctCls(t.total / full)}">${(t.total / full * 100).toFixed(0)}%</span></td>
-      <td class="chk">${esc(chk)}</td><td><span class="lnk" data-i="${i}">Sheet</span></td></tr>`;
+      <td class="chk">${esc(chk)}</td><td><span class="lnk" data-i="${i}">${chk ? 'Fix' : 'Sheet'}</span></td></tr>`;
   }).join('');
   $('#gb').innerHTML = head + rows;
   document.querySelectorAll('#gb th[data-k]').forEach(h => h.onclick = () => { const k = h.dataset.k; BK.dir = BK.sort === k ? -BK.dir : (/^(id|name)$/.test(k) ? 1 : -1); BK.sort = k; renderBook(); });
@@ -1066,7 +1083,64 @@ function showSheet(i, list) {
 function drawModal() {
   const s = state.students[MB.list[MB.pos]];
   $('#modalimg').src = canvasURL(s.canvas);
-  $('#modaltitle').textContent = `${s.name || '(no name)'} · ${s.id} · ${s.correct}/${NQ} correct` + (s.issues.length || s.idNote ? ' · ' + [s.idNote, ...s.issues].filter(Boolean).join('; ') : '');
+  $('#modaltitle').textContent = `${MB.pos + 1} of ${MB.list.length}`;
+  drawFix(s);
+}
+/* ---- fixing what the scanner read: flagged answers and IDs */
+const ovKey = s => s.file + '#' + s.page;
+function ovOf(s) { state.ov = state.ov || {}; return state.ov[ovKey(s)] || (state.ov[ovKey(s)] = { ans: {}, ok: [], id: null, idok: false }); }
+function applyOverrides(s) {
+  const o = state.ov && state.ov[ovKey(s)]; if (!o) return;
+  if (!s.orig) s.orig = { answers: [...s.answers], qflags: [...s.qflags], id: s.id, idNote: s.idNote };
+  s.answers = [...s.orig.answers]; s.qflags = [...s.orig.qflags];
+  for (const [q, a] of Object.entries(o.ans)) { s.answers[+q] = a; s.qflags[+q] = ''; }
+  o.ok.forEach(q => { s.qflags[q] = ''; });
+  if (o.id && o.id !== s.id) renameStudent(s, o.id);
+  s.idNote = (o.idok || o.id) ? '' : s.orig.idNote;
+}
+function renameStudent(s, nid) {
+  const old = s.id; if (old === nid) return;
+  if (state.partb[old] && !state.partb[nid]) state.partb[nid] = state.partb[old];
+  delete state.partb[old];
+  for (const m of [state.applied, state.comments, state.manual, state.na || {}])
+    for (const k of Object.keys(m)) if (k.startsWith(old + '|')) { m[nid + k.slice(old.length)] = m[k]; delete m[k]; }
+  for (const f of Object.values(state.pageFix)) if (f.sid === old) f.sid = nid;
+  s.id = nid;
+}
+function fixChanged(s) { applyOverrides(s); regrade(); drawModal(); if (!$('#grader').hidden) renderGrader(); toast('Saved. Part A regraded'); }
+function drawFix(s) {
+  const o = state.ov && state.ov[ovKey(s)], edited = o ? Object.keys(o.ans).map(Number) : [];
+  const flagged = s.qflags.map((f, q) => f && f !== 'blank' ? q : -1).filter(q => q >= 0);
+  const okq = o ? o.ok : [];
+  const btns = (q, cur) => ['A', 'B', 'C', 'D', ''].map(l => `<button class="ab ${cur === l ? 'on' : ''}" data-q="${q}" data-a="${l}" title="${l ? 'Set Q' + (q + 1) + ' to ' + l : 'Leave Q' + (q + 1) + ' blank'}">${l || '–'}</button>`).join('');
+  const keyTxt = q => state.keyStr[q] || '';
+  const row = (q, note) => `<div class="fq"><div class="fqh"><b>Q${q + 1}</b><span class="muted">${note} · key ${keyTxt(q)}</span>${edited.includes(q) ? `<button class="lnk undo" data-q="${q}">undo</button>` : ''}</div><div class="abs">${btns(q, s.answers[q] === '*' ? null : s.answers[q])}${flagged.includes(q) ? `<button class="okb" data-q="${q}" title="Keep what was read">Keep</button>` : ''}</div></div>`;
+  const flagRows = flagged.map(q => row(q, esc(s.qflags[q]))).join('');
+  const editRows = edited.filter(q => !flagged.includes(q)).map(q => row(q, 'changed by hand')).join('');
+  $('#fix').innerHTML = `
+    <div class="fh"><div><b>${esc(s.name || '(no name)')}</b><div class="muted">${esc(s.file)} · page ${s.page}</div></div><div class="fs">${s.correct}<span>/${NQ}</span></div></div>
+    <label class="fl">Student ID</label>
+    <div class="fid"><input id="fidin" class="inp" value="${esc(s.id)}" maxlength="12" inputmode="numeric"><button class="btn ghost" id="fidsave">Save</button></div>
+    ${s.idNote ? `<div class="fnote"><svg class="i"><use href="#i-warn"/></svg><span>${esc(s.idNote)}</span><button class="lnk" id="fidok">ID is right</button></div>` : ''}
+    <label class="fl">Name</label><input id="fname" class="inp" value="${esc(s.name)}" style="width:100%">
+    <label class="fl">${flagged.length ? 'Needs a look' : 'Flags'}</label>
+    ${flagRows || '<div class="muted">Nothing flagged on this sheet.</div>'}
+    ${editRows ? `<label class="fl">Changed answers</label>${editRows}` : ''}
+    <label class="fl">Change any answer</label>
+    <div class="fany"><select id="fanyq" class="inp">${s.answers.map((a, q) => `<option value="${q}">Q${q + 1}: ${a === '*' ? 'two marks' : a || 'blank'}${s.ok[q] ? ' ✓' : ''}</option>`).join('')}</select><div class="abs" id="fanyb"></div></div>
+    <div class="muted" style="margin-top:14px">Changes regrade Part A right away and are kept with the saved progress.</div>`;
+  const setAns = (q, a) => { const ov = ovOf(s); ov.ans[q] = a; ov.ok = ov.ok.filter(x => x !== q); fixChanged(s); };
+  const bind = () => document.querySelectorAll('#fix .ab').forEach(b => b.onclick = () => setAns(+b.dataset.q, b.dataset.a));
+  const anyB = () => { const q = +$('#fanyq').value; $('#fanyb').innerHTML = btns(q, s.answers[q]); bind(); };
+  $('#fanyq').onchange = anyB; anyB();
+  document.querySelectorAll('#fix .okb').forEach(b => b.onclick = () => { const ov = ovOf(s), q = +b.dataset.q; if (!ov.ok.includes(q)) ov.ok.push(q); fixChanged(s); });
+  document.querySelectorAll('#fix .undo').forEach(b => b.onclick = () => { const ov = ovOf(s); delete ov.ans[+b.dataset.q]; fixChanged(s); });
+  const saveId = () => { const v = $('#fidin').value.trim(); if (!/^\d{6}$/.test(v)) return notice('The student ID must be 6 digits.');
+    if (v !== s.id && state.students.some(x => x !== s && x.id === v)) return notice(`Another sheet already has ID ${v}.`);
+    if (v === s.id) return; ovOf(s).id = v; s.name = s.name || state.roster[v] || ''; fixChanged(s); };
+  $('#fidsave').onclick = saveId; $('#fidin').onkeydown = e => { if (e.key === 'Enter') saveId(); };
+  if ($('#fidok')) $('#fidok').onclick = () => { ovOf(s).idok = true; fixChanged(s); };
+  $('#fname').oninput = e => { s.name = e.target.value; };
 }
 const modalStep = d => { MB.pos = (MB.pos + d + MB.list.length) % MB.list.length; drawModal(); };
 
@@ -1507,7 +1581,7 @@ async function renderPages() {
 }
 function copyCanvas(c) { const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; d.style.width = c.style.width; d.style.height = c.style.height; d.getContext('2d').drawImage(c, 0, 0); return d; }
 function keyHandler(e) {
-  if (!$('#modal').hidden) { if (e.key === 'Escape') $('#modal').hidden = true; else if (e.key === 'ArrowRight') modalStep(1); else if (e.key === 'ArrowLeft') modalStep(-1); return; }
+  if (!$('#modal').hidden) { if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && e.key !== 'Escape') return; if (e.key === 'Escape') $('#modal').hidden = true; else if (e.key === 'ArrowRight') modalStep(1); else if (e.key === 'ArrowLeft') modalStep(-1); return; }
   if ($('#grader').hidden) return;
   const ae = document.activeElement, typing = /INPUT|TEXTAREA|SELECT/.test(ae.tagName);
   if (e.key === 'Escape') { if (!$('#qmenu').hidden || !$('#smenu').hidden) closeMenus(); else if (typing) ae.blur(); else if (G.edit) { G.edit = false; renderSide(); } else closeGrader(); return; }
@@ -1528,7 +1602,7 @@ function progressJSON() {
   return JSON.stringify({ tool: 'ME222 grader', saved: new Date().toISOString(), key: $('#key').value,
     settings: { problems: $('#problems').value, best: $('#best').value, mcqmax: $('#mcqmax').value, pmax: $('#pmax').value },
     names: Object.fromEntries(state.students.map(s => [s.id, s.name])), partb: state.partb, rubric: state.rubric, applied: ap,
-    comments: state.comments, manual: state.manual, na: state.na || {}, pageFix: state.pageFix }, null, 1);
+    comments: state.comments, manual: state.manual, na: state.na || {}, pageFix: state.pageFix, ov: state.ov || {} }, null, 1);
 }
 async function loadProgress(file) {
   const d = JSON.parse(await file.text());
@@ -1539,7 +1613,8 @@ async function loadProgress(file) {
 function applyProgress(d) {
   if (d.settings) for (const [k, v] of Object.entries(d.settings)) if ($('#' + k) && v !== undefined) $('#' + k).value = v;
   state.partb = Object.assign(state.partb, d.partb || {}); state.rubric = d.rubric || {}; state.comments = d.comments || {};
-  state.manual = d.manual || {}; state.na = d.na || {}; state.pageFix = d.pageFix || {};
+  state.manual = d.manual || {}; state.na = d.na || {}; state.pageFix = d.pageFix || {}; state.ov = d.ov || {};
+  if (state.students.length && Object.keys(state.ov).length) { state.students.forEach(applyOverrides); regrade(); }
   state.applied = {}; for (const [k, v] of Object.entries(d.applied || {})) state.applied[k] = new Set(v);
   state.students.forEach(s => { if (d.names && d.names[s.id]) s.name = d.names[s.id]; });
   if (!$('#key').value.trim() && d.key) { $('#key').value = d.key; keyCount(); }
@@ -1548,7 +1623,7 @@ function applyProgress(d) {
 
 /* ---------------------------------------------------------------- autosave in this browser (IndexedDB) */
 // Everything stays in this viewer's own browser: the exam files and the grading so far. Nothing is sent anywhere.
-let RESUME_FILES = null, IDB = null, lastSaved = '', AUTOSAVE = false;
+let RESUME_FILES = null, RESUME_SCAN = null, IDB = null, lastSaved = '', AUTOSAVE = false;
 function idbOpen() {
   return new Promise((res, rej) => {
     try { const r = indexedDB.open('me222-grader', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }
@@ -1564,7 +1639,7 @@ const idbDel = k => idb('readwrite', st => st.delete(k));
 function setSaveStatus(t) { $('#ready').textContent = t; }
 async function storeFiles(files) {
   if (!IDB) return;
-  try { await idbPut('files', files.map(f => ({ name: f.name, blob: f }))); await idbDel('progress'); lastSaved = ''; }
+  try { await idbPut('files', files.map(f => ({ name: f.name, blob: f }))); await idbDel('progress'); await idbDel('scan'); lastSaved = ''; }
   catch (e) { setSaveStatus('Exams too large to keep in this browser. Marks are still autosaved.'); }
 }
 async function autosaveNow() {
@@ -1589,20 +1664,55 @@ async function autosaveInit() {
   const d = prog ? JSON.parse(prog.json) : null;
   const marks = d ? Object.values(d.partb || {}).flat().filter(v => typeof v === 'number').length : 0;
   const when = prog ? new Date(prog.at).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '';
-  $('#resume').hidden = false;
-  $('#resumetxt').textContent = prog ? `${prog.n} students, ${marks} Part B mark${marks === 1 ? '' : 's'} entered. Last saved ${when}.` : `${files.length} exam file${files.length > 1 ? 's' : ''} from last time.`;
-  $('#resumego').onclick = async () => {
-    $('#resume').hidden = true; RESUME_FILES = files.map(f => new File([f.blob], f.name));
-    if (d) { if (d.key) { $('#key').value = d.key; keyCount(); } if (d.settings) for (const [k, v] of Object.entries(d.settings)) if ($('#' + k)) $('#' + k).value = v; }
-    $('#dropmsg').textContent = `${files.length} file${files.length > 1 ? 's' : ''} from last time`;
-    try { await run(); if (d && state.students.length) { applyProgress(d); lastSaved = ''; await autosaveNow(); toast('Picked up where you left off'); } }
-    catch (e) { console.error(e); notice('Could not resume: ' + e); $('#go').disabled = false; }
-  };
+  $('#resume').hidden = false; $('#resumego').hidden = true;
+  $('#resumetxt').textContent = 'Restoring your grading from ' + (when || 'last time') + '…';
+  let scan = null; try { scan = await idbGet('scan'); } catch (e) {}
+  RESUME_FILES = files.map(f => new File([f.blob], f.name)); RESUME_SCAN = scan || null;
+  if (d) { if (d.key) { $('#key').value = d.key; keyCount(); } if (d.settings) for (const [k, v] of Object.entries(d.settings)) if ($('#' + k)) $('#' + k).value = v; }
+  $('#dropmsg').textContent = `${files.length} file${files.length > 1 ? 's' : ''} from last time`;
+  try {
+    await run();
+    if (d && state.students.length) applyProgress(d);
+    if (!scan) storeScan();
+    lastSaved = ''; await autosaveNow();
+    $('#resumetxt').textContent = prog ? `Restored: ${prog.n} students, ${marks} Part B mark${marks === 1 ? '' : 's'}. Last saved ${when}.` : 'Restored the exams from last time.';
+    $('#resume').querySelector('b').textContent = 'Grading restored';
+    if (state.students.length) toast('Picked up where you left off');
+  } catch (e) { console.error(e); $('#resumetxt').textContent = 'Could not restore: ' + e; $('#go').disabled = false; }
+  RESUME_SCAN = null;
   $('#resumeno').onclick = async () => {
-    if (!await ask('Start over? The exams and grading saved in this browser will be deleted. Download a progress file first if you may need it.', 'Delete and start over')) return;
-    try { await idbDel('files'); await idbDel('progress'); } catch (e) {}
-    $('#resume').hidden = true; toast('Saved session cleared');
+    if (!await ask('Start over? The exams and all grading saved in this browser will be deleted. Download a progress file first if you may need it.', 'Delete and start over')) return;
+    try { await idbDel('files'); await idbDel('progress'); await idbDel('scan'); } catch (e) {}
+    location.reload();
   };
+}
+
+/* cached scan results, so a refresh does not read every page again */
+async function storeScan() {
+  if (!IDB) return;
+  try {
+    const docs = state.docs.map(d => ({ name: d.name, pages: d.pages.map(p => ({ n: p.n, feat: p.feat, sheet: p.sheet ? state.students.indexOf(p.sheet) : -1, marked: !!p.marked })) }));
+    const sheets = state.students.map(s => { const o = s.orig || s;
+      return { doc: state.docs.indexOf(s.doc), img: Uint8ClampedArray.from(s.img), qpts: s.qpts, ipts: s.ipts, iv: s.iv, idf: s.idf, answers: o.answers, qflags: o.qflags,
+        id: o.id, idNote: o.idNote, idProblem: s.idProblem, page: s.page, pages: s.pages, file: s.file, name: s.name }; });
+    await idbPut('scan', { docs, sheets, noSheet: state.noSheet, files: state.files });
+  } catch (e) { console.warn('scan cache not saved', e); }
+}
+async function restoreScan(items, scan) {
+  const byName = {}; items.forEach(it => byName[it.name] = it.blob);
+  for (let i = 0; i < scan.docs.length; i++) {
+    const d = scan.docs[i], blob = byName[d.name];
+    setProgress((i + 1) / scan.docs.length, `Opening ${d.name}`);
+    const doc = { name: d.name, pages: d.pages.map(p => ({ n: p.n, feat: p.feat, sheet: null, marked: p.marked })) };
+    if (/\.pdf$/i.test(d.name)) doc.pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise; else doc.blob = blob;
+    state.docs.push(doc);
+  }
+  scan.sheets.forEach((c, k) => {
+    const s = { ...c, img: Float32Array.from(c.img), answers: [...c.answers], qflags: [...c.qflags], doc: state.docs[c.doc] };
+    s.student = s; state.students.push(s);
+  });
+  scan.docs.forEach((d, i) => d.pages.forEach((p, j) => { if (p.sheet >= 0) state.docs[i].pages[j].sheet = state.students[p.sheet]; }));
+  state.noSheet = scan.noSheet || [];
 }
 </script>
 <script type="module">
