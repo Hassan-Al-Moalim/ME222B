@@ -222,6 +222,7 @@ td.chk{text-align:left;white-space:normal;min-width:180px;max-width:280px;font-s
 .srow{display:grid;grid-template-columns:1fr 110px;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .srow:hover{border-color:#c8d3e6}.srow b{font-size:14px}.srow small{display:block;color:var(--ink3);font-size:12px}
 .srow .bigscore{padding:2px 10px}.srow .bigscore input{font-size:20px;width:48px}.srow .bigscore span{font-size:13px}
+.jumps{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px}.jchip{border:1px solid var(--line);border-radius:16px;padding:4px 11px;font-size:12px;font-weight:600;color:var(--ink2);background:#fff}.jchip:hover{border-color:var(--brand);color:var(--brand)}
 .btotal{margin-top:14px;padding:14px;border-radius:10px;background:var(--brandbg);display:flex;justify-content:space-between;align-items:center;font-weight:600}
 .btotal b{font-size:22px;color:var(--brand)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#cfd5de}.dot.done{background:var(--good)}.dot.na{background:#94a3b8}.dot.part{background:var(--warn)}
@@ -802,7 +803,7 @@ async function sheetsIn(name, blob, progress) {
 /* after reading: work out which pages belong to which student and problem */
 function assignPages() {
   const P = +$('#problems').value;
-  state.students.forEach(s => { s.pp = {}; for (let p = 1; p <= P; p++) s.pp[p] = []; s.otherPages = []; });
+  state.students.forEach(s => { s.pp = {}; for (let p = 1; p <= P; p++) s.pp[p] = []; s.otherPages = []; s.allPages = []; });
   for (const doc of state.docs) {
     const lab = alignPages(doc.pages.map(p => p.feat), doc.pages.map(p => !!p.sheet || !!p.marked));
     // split into one segment per student: a new segment starts at each cover page
@@ -818,6 +819,7 @@ function assignPages() {
       if (!st) return;
       let last = 0;
       for (const [pg, j] of seg.pages) {
+        if (!pg.marked) st.allPages.push({ doc, n: pg.n, lab: pg.sheet ? 'Answer sheet' : j === 0 ? 'Cover' : j >= 1 && j <= 3 ? 'Part A questions' : '' });
         if (pg.sheet || pg.marked) continue;
         let prob = j >= 0 ? tplProblem(j) : (last || 0);
         if (prob > P) prob = 0;
@@ -1050,7 +1052,7 @@ function renderBook() {
       <td>${s.correct}/${NQ}${s.bonus ? ` <span class="tag b">+${s.bonus}</span>` : ''}</td>${cells}
       <td class="att">${t.att}</td><td class="bb">${fmt(t.b)}</td><td class="tot"><b>${fmt(t.total)}</b></td>
       <td class="pc"><span class="pct ${pctCls(t.total / full)}">${(t.total / full * 100).toFixed(0)}%</span></td>
-      <td class="chk">${esc(chk)}</td><td><span class="lnk" data-i="${i}">${chk ? 'Fix' : 'Sheet'}</span></td></tr>`;
+      <td class="chk">${esc(chk)}</td><td><span class="lnk ex" data-i="${i}">Exam</span> · <span class="lnk sht" data-i="${i}">${chk ? 'Fix' : 'Sheet'}</span></td></tr>`;
   }).join('');
   $('#gb').innerHTML = head + rows;
   document.querySelectorAll('#gb th[data-k]').forEach(h => h.onclick = () => { const k = h.dataset.k; BK.dir = BK.sort === k ? -BK.dir : (/^(id|name)$/.test(k) ? 1 : -1); BK.sort = k; renderBook(); });
@@ -1063,7 +1065,8 @@ function renderBook() {
     tr.querySelector('.pc').innerHTML = `<span class="pct ${pctCls(t.total / full)}">${(t.total / full * 100).toFixed(0)}%</span>`;
   });
   document.querySelectorAll('#gb .nm').forEach(el => el.oninput = () => { state.students[+el.dataset.i].name = el.value; });
-  document.querySelectorAll('#gb .lnk').forEach(el => el.onclick = () => showSheet(+el.dataset.i, idx));
+  document.querySelectorAll('#gb .sht').forEach(el => el.onclick = () => showSheet(+el.dataset.i, idx));
+  document.querySelectorAll('#gb .ex').forEach(el => el.onclick = () => openFullExam(+el.dataset.i));
 }
 
 /* answer sheet gallery + lightbox */
@@ -1128,7 +1131,9 @@ function drawFix(s) {
     ${editRows ? `<label class="fl">Changed answers</label>${editRows}` : ''}
     <label class="fl">Change any answer</label>
     <div class="fany"><select id="fanyq" class="inp">${s.answers.map((a, q) => `<option value="${q}">Q${q + 1}: ${a === '*' ? 'two marks' : a || 'blank'}${s.ok[q] ? ' ✓' : ''}</option>`).join('')}</select><div class="abs" id="fanyb"></div></div>
-    <div class="muted" style="margin-top:14px">Changes regrade Part A right away and are kept with the saved progress.</div>`;
+    <button class="btn ghost" id="fexam" style="width:100%;justify-content:center;margin-top:16px"><svg class="i"><use href="#i-file"/></svg>View full exam</button>
+    <div class="muted" style="margin-top:10px">Changes regrade Part A right away and are kept with the saved progress.</div>`;
+  $('#fexam').onclick = () => openFullExam(state.students.indexOf(s));
   const setAns = (q, a) => { const ov = ovOf(s); ov.ans[q] = a; ov.ok = ov.ok.filter(x => x !== q); fixChanged(s); };
   const bind = () => document.querySelectorAll('#fix .ab').forEach(b => b.onclick = () => setAns(+b.dataset.q, b.dataset.a));
   const anyB = () => { const q = +$('#fanyq').value; $('#fanyb').innerHTML = btns(q, s.answers[q]); bind(); };
@@ -1440,9 +1445,10 @@ function fillQMenu() {
   const P = +$('#problems').value, n = state.students.length;
   $('#qmenu').innerHTML = [...Array(P)].map((_, i) => { const p = i + 1;
     return `<button class="mi ${G.mode === 'problem' && G.prob === p ? 'on' : ''}" data-p="${p}"><b>Problem ${p}</b><span class="pbar"><i style="width:${gradedCount(p) / n * 100}%"></i></span><span class="muted">${gradedCount(p)}/${n}</span></button>`; }).join('')
-    + `<div class="msep"></div><button class="mi ${G.mode === 'student' ? 'on' : ''}" data-p="0" style="grid-template-columns:1fr"><b>All problems, one student at a time</b></button>`;
+    + `<div class="msep"></div><button class="mi ${G.mode === 'student' ? 'on' : ''}" data-p="0" style="grid-template-columns:1fr"><b>All problems, one student at a time</b></button>`
+    + `<button class="mi ${G.mode === 'full' ? 'on' : ''}" data-p="-1" style="grid-template-columns:1fr"><b>Full exam, every page</b></button>`;
   document.querySelectorAll('#qmenu .mi').forEach(b => b.onclick = () => { const p = +b.dataset.p; closeMenus();
-    if (p) { G.mode = 'problem'; G.prob = p; } else G.mode = 'student'; G.edit = false; renderGrader(); $('#gpages').scrollTop = 0; });
+    if (p > 0) { G.mode = 'problem'; G.prob = p; } else G.mode = p < 0 ? 'full' : 'student'; G.edit = false; renderGrader(); $('#gpages').scrollTop = 0; });
 }
 function fillSMenu() {
   const P = +$('#problems').value;
@@ -1456,7 +1462,7 @@ function fillSMenu() {
 }
 function renderTop() {
   const P = +$('#problems').value, n = state.students.length, s = state.students[G.idx];
-  $('#qbtn').innerHTML = (G.mode === 'problem' ? `Problem ${G.prob} <small>${pmaxV()} pts</small>` : 'All problems') + '<svg class="i"><use href="#i-down"/></svg>';
+  $('#qbtn').innerHTML = (G.mode === 'problem' ? `Problem ${G.prob} <small>${pmaxV()} pts</small>` : G.mode === 'full' ? 'Full exam' : 'All problems') + '<svg class="i"><use href="#i-down"/></svg>';
   $('#gname').textContent = sname(s, G.idx);
   $('#gsub').textContent = (G.anon ? '' : `ID ${s.id} · `) + `${G.idx + 1} of ${n}`;
   let g, t;
@@ -1474,8 +1480,14 @@ function scoreBox(sid, p, id) {
 }
 function renderSide() {
   const s = state.students[G.idx], P = +$('#problems').value, pm = pmaxV();
-  if (G.mode === 'student') {
-    $('#gscroll').innerHTML = `<div class="scorehead"><div><h3>All problems</h3><div class="muted">Best ${$('#best').value} of ${P} count</div></div></div>
+  if (G.mode === 'student' || G.mode === 'full') {
+    const t = totals(s), jumps = G.mode === 'full' ? (() => { const seen = new Set(), out = [];
+      const where = {}; for (let p = 1; p <= P; p++) (s.pp[p] || []).forEach(r => where[fixKey(r.doc, r.n)] = 'P' + p);
+      (s.allPages || []).forEach(r => { const l = where[fixKey(r.doc, r.n)] || ({ 'Answer sheet': 'Sheet', 'Cover': 'Cover', 'Part A questions': 'Part A' }[r.lab]) || 'p' + r.n;
+        if (!seen.has(l)) { seen.add(l); out.push(`<button class="jchip" data-t="pg-${r.n}-${state.docs.indexOf(r.doc)}">${l}</button>`); } });
+      return `<div class="jumps">${out.join('')}</div>`; })() : '';
+    $('#gscroll').innerHTML = `<div class="scorehead"><div><h3>${G.mode === 'full' ? 'Full exam' : 'All problems'}</h3><div class="muted">${(s.allPages || []).length} pages · Part A ${s.correct}/${NQ}</div></div><div class="bigscore done"><input value="${fmt(t.total)}" readonly tabindex="-1"><span>/ ${maxTotal()}</span></div></div>${jumps}
+      <div class="scorehead" style="margin-top:6px"><div><h3 style="font-size:14px">Part B</h3><div class="muted">Best ${$('#best').value} of ${P} count</div></div></div>
       <div class="sgrid">${[...Array(P)].map((_, i) => { const p = i + 1, pg = (s.pp[p] || []).length, na = state.na && state.na[keyOf(s.id, p)];
         return `<div class="srow" data-p="${p}"><div><b>Problem ${p}</b><small>${na ? 'Not attempted' : pg ? pg + ' page' + (pg > 1 ? 's' : '') : 'no pages found'} · open to grade</small></div>${scoreBox(s.id, p, 'ss' + p)}</div>`; }).join('')}</div>
       <div class="btotal"><span>Part B total</span><b id="btot">${fmt(totals(s).b) || '–'}</b></div>
@@ -1487,6 +1499,7 @@ function renderSide() {
         el.parentNode.className = 'bigscore ' + (el.value === '' ? '' : (+el.value > pm || +el.value < 0) ? 'err' : 'done'); $('#btot').textContent = fmt(totals(s).b) || '–'; renderTop(); };
     });
     document.querySelectorAll('.srow').forEach(r => r.onclick = () => { G.mode = 'problem'; G.prob = +r.dataset.p; renderGrader(); });
+    document.querySelectorAll('.jchip').forEach(c => c.onclick = () => { const el = document.getElementById(c.dataset.t); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     $('#fprev').onclick = prev; $('#fnext').onclick = next;
     return;
   }
@@ -1540,7 +1553,7 @@ function go(i) { G.idx = Math.max(0, Math.min(state.students.length - 1, i)); G.
 function next() { if (G.idx < state.students.length - 1) go(G.idx + 1); else toast('That was the last student'); }
 function prev() { if (G.idx > 0) go(G.idx - 1); }
 function nextUngraded() {
-  if (G.mode === 'student') return next();
+  if (G.mode !== 'problem') return next();
   const n = state.students.length;
   for (let k = 1; k <= n; k++) { const i = (G.idx + k) % n; if (status(state.students[i].id, G.prob) === 'todo') return go(i); }
   const P = +$('#problems').value;
@@ -1552,11 +1565,13 @@ let renderToken = 0;
 async function renderPages() {
   const tok = ++renderToken, box = $('#gpages'), s = state.students[G.idx], P = +$('#problems').value;
   const W = Math.round(Math.min(980, box.clientWidth - 48) * G.zoom);
+  const where = {}; for (let p = 1; p <= P; p++) (s.pp[p] || []).forEach(r => where[fixKey(r.doc, r.n)] = 'Problem ' + p);
   const groups = G.mode === 'problem' ? [[null, s.pp[G.prob] || []]]
+    : G.mode === 'full' ? [[null, s.allPages || []]]
     : [...[...Array(P)].map((_, i) => [`Problem ${i + 1}`, s.pp[i + 1] || []]), ['Other pages', s.otherPages]];
   const frag = document.createDocumentFragment();
   for (const [title, refs] of groups) {
-    if (G.mode === 'student' && !refs.length) continue;
+    if (G.mode !== 'problem' && !refs.length) continue;
     if (title) { const h = document.createElement('div'); h.className = 'secthead'; h.style.maxWidth = W + 'px'; h.textContent = title; frag.appendChild(h); }
     if (!refs.length) {
       const d = document.createElement('div'); d.className = 'empty';
@@ -1567,7 +1582,9 @@ async function renderPages() {
       const pg = document.createElement('div'); pg.className = 'page';
       const ph = document.createElement('div'); ph.className = 'ph'; ph.style.width = W + 'px'; ph.style.height = Math.round(W * 1.414) + 'px'; ph.textContent = 'Loading page…';
       pg.appendChild(ph);
-      pg.insertAdjacentHTML('beforeend', `<span class="pnum">Page ${ref.n}</span><div class="ptag"><select title="Move this page to another problem"><option value="">Move page to…</option>${[...Array(P)].map((_, i) => `<option value="${i + 1}">Problem ${i + 1}</option>`).join('')}<option value="0">Not a problem page</option></select></div>`);
+      pg.id = 'pg-' + ref.n + '-' + state.docs.indexOf(ref.doc);
+      const lab = where[fixKey(ref.doc, ref.n)] || ref.lab || '';
+      pg.insertAdjacentHTML('beforeend', `<span class="pnum">Page ${ref.n}${G.mode === 'full' && lab ? ' · ' + lab : ''}</span><div class="ptag"><select title="Move this page to another problem"><option value="">Move page to…</option>${[...Array(P)].map((_, i) => `<option value="${i + 1}">Problem ${i + 1}</option>`).join('')}<option value="0">Not a problem page</option></select></div>`);
       pg.querySelector('select').onchange = e => { if (e.target.value === '') return; const to = +e.target.value; state.pageFix[fixKey(ref.doc, ref.n)] = { sid: s.id, prob: to }; applyPageFixes(); renderGrader(); toast(`Page ${ref.n} moved to ${to ? 'Problem ' + to : 'other pages'}`); };
       frag.appendChild(pg);
       pageCanvas(ref, W).then(c => { if (tok !== renderToken) return; ph.replaceWith(c.cloneNode ? copyCanvas(c) : c); }).catch(() => { ph.textContent = 'Could not show this page.'; });
@@ -1714,6 +1731,8 @@ async function restoreScan(items, scan) {
   scan.docs.forEach((d, i) => d.pages.forEach((p, j) => { if (p.sheet >= 0) state.docs[i].pages[j].sheet = state.students[p.sheet]; }));
   state.noSheet = scan.noSheet || [];
 }
+
+function openFullExam(i) { G.mode = 'full'; G.idx = i; $('#modal').hidden = true; openGrader(); $('#gpages').scrollTop = 0; }
 </script>
 <script type="module">
 // Staff only: the page stays hidden until Firestore confirms a staff account (see FIREBASE_SETUP.md).
