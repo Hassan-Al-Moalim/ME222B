@@ -27,7 +27,7 @@ async function firebaseStore() {
     let staff = false;
     // Staff = Firestore lets this account read the progress data; the staff emails live only in the rules.
     if (u) { try { await getDoc(doc(db, 'progress', 'g1')); staff = true; } catch (e) {} }
-    state = { user: u ? { uid: u.uid, name: u.email || u.displayName || 'Signed in' } : null, staff, ready: true };
+    state = { user: u ? { uid: u.uid, name: u.email || u.displayName || 'Signed in', email: (u.email || '').toLowerCase(), verified: !!u.emailVerified } : null, staff, ready: true };
     subs.forEach(f => f(state));
   });
   return {

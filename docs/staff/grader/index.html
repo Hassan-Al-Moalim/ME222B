@@ -1608,14 +1608,17 @@ async function autosaveInit() {
 <script type="module">
 // Staff only: the page stays hidden until Firestore confirms a staff account (see FIREBASE_SETUP.md).
 // Grading itself never touches Firebase: exams, keys and marks stay in this browser.
-import { connect } from '../../javascripts/fb.js?v=2';
+import { connect } from '../../javascripts/fb.js?v=3';
 const g = document.getElementById('staff-gate');
 const btn = 'style="margin-top:12px;padding:10px 18px;border:0;border-radius:8px;background:#2563eb;color:#fff;font:inherit;cursor:pointer"';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const store = await connect();
 if (!store) g.innerHTML = '<h2>Not available</h2><p>Sign-in is not set up for this site.</p>';
 else store.onAuth(a => {
-  if (a.staff) {
+  // Only the instructor and the TA may use the grader (not every staff account).
+  const GRADERS = ['amr.abdelhamid@kaust.edu.sa', 'hassan.moalim@kaust.edu.sa'];
+  const ok = store.demo || (a.user && a.user.verified && GRADERS.includes(a.user.email));
+  if (ok) {
     const l = document.getElementById('staff-lock'); if (l) l.remove(); g.hidden = true;
     const so = document.getElementById('signout'); so.hidden = false; so.title = 'Signed in as ' + a.user.name;
     document.getElementById('whoami').textContent = 'Sign out';
@@ -1624,8 +1627,8 @@ else store.onAuth(a => {
   }
   g.hidden = false;
   g.innerHTML = a.user
-    ? `<h2>Staff only</h2><p>You are signed in as ${esc(a.user.name)}. The exam grader is only for the course staff.</p><button id="so" ${btn}>Sign out</button>`
-    : `<h2>ME 222B exam grader</h2><p>Staff only. Sign in with your KAUST Google account.</p><button id="si" ${btn}>Sign in with Google</button><p id="gerr" style="color:#c62f28;font-size:14px"></p>`;
+    ? `<h2>Not allowed</h2><p>You are signed in as ${esc(a.user.name)}. The exam grader is only for the instructor and the TA.</p><button id="so" ${btn}>Sign out</button>`
+    : `<h2>ME 222B exam grader</h2><p>Instructor and TA only. Sign in with your KAUST Google account.</p><button id="si" ${btn}>Sign in with Google</button><p id="gerr" style="color:#c62f28;font-size:14px"></p>`;
   const si = document.getElementById('si'), so = document.getElementById('so');
   if (si) si.onclick = () => store.signIn().catch(e => { document.getElementById('gerr').textContent = e.code || e.message; });
   if (so) so.onclick = () => store.signOut();
